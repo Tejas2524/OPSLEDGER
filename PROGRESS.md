@@ -4,14 +4,14 @@
 
 ## Next step
 
-Commit and push the seven-view dashboard, extended backend, docs and screenshots. Then run `scripts/smoke.py` against https://opsledger-rosy.vercel.app/ and reset the live demo data. Author next: review the docs and screenshots, optionally add LLM keys in Vercel, and do the final private-window check before submitting.
+Pushed commit `41e18d0`; Vercel auto-deployed; live smoke PASS; live demo reset to 31 orders / 2 refunds and Chaos off. Author next: review the docs and screenshots, optionally add `GEMINI_API_KEY` / `GROQ_API_KEY` in Vercel Environment Variables and redeploy, and do the final private-window check before submitting.
 
 ## Checklist
 
 | Requirement | State |
 |---|---|
 | Repo named `OPSLEDGER`, handover files, skeleton | done (public repo https://github.com/Tejas2524/OPSLEDGER) |
-| Live deployment | done (https://opsledger-rosy.vercel.app/ on Vercel; native FastAPI routing; smoke passed before the dashboard pass; re-run after push) |
+| Live deployment | done (https://opsledger-rosy.vercel.app/ on Vercel; commit `41e18d0` deployed; `/api/policies` 12 docs / 46 sections / 3 conflicts, `/api/evals` available 15/15, `/api/overview` 31 orders / 2 refunds; smoke PASS; live demo reset to 31 orders / 2 refunds) |
 | 25+ realistic orders, accounts, shipments, past refunds, paise | done (31 orders, 22 accounts, 2 seeded refunds; pytest `test_health_and_state`, `test_seed_is_idempotent`) |
 | 3 strictly typed tools, reject unknown fields | done; inputs and outputs validated with Pydantic (`tests/test_tools.py`) |
 | Precedence written in policy doc and in code | done (`policies/precedence.md`, `RANK`; pytest `test_precedence_matches_policy_document`) |
@@ -38,7 +38,7 @@ Commit and push the seven-view dashboard, extended backend, docs and screenshots
 | Loading, error, empty states, toasts, keyboard modal handling | done (local browser check, no console errors) |
 | Responsive desktop and phone layout | done (1440x950 and 390x844; no horizontal overflow at 390 px) |
 | LLM path (`app/llm.py`, agent tool loop) | done for protocol mechanics (10 tests against local stand-in API; fixed `tool_call_id` bug). Live Gemini/Groq not called and console model names not checked. |
-| Post-deploy smoke script (`scripts/smoke.py`) | done (passed against live URL on earlier deploy; re-run after dashboard push) |
+| Post-deploy smoke script (`scripts/smoke.py`) | done (passed against live URL after commit `41e18d0`: proposal `PR-B1E6ECDD` for `ORD-1019`, refund `RF-9FEB5035`, second confirm HTTP 409, one new row; exit 0) |
 | Vercel support (`vercel.json`, `/tmp` database path) | done; `includeFiles` now also includes `evals/results/**` |
 | README | done (overview, problem statement, screenshots, architecture, schema, AI workflow, retrieval, tool contracts, safety, Chaos, injection, evals, setup, env vars, deployment, limits, post-mortem, doc links) |
 | `PROJECT_AUDIT.md`, `IMPLEMENTATION_REPORT.md`, `POSTMORTEM.md`, `docs/architecture.md`, `docs/evaluation-results.md` | done |
@@ -69,6 +69,13 @@ Commit and push the seven-view dashboard, extended backend, docs and screenshots
 Build failures found outside the eval pass (details in `POSTMORTEM.md`): addendum date format did not match the parser, so electronics window was 30 instead of 15; `RANK` initially gave category policies different numbers; `"the shipment was cancelled"` parsed as cancellation instead of not delivered; abstention threshold tuned to 0.7; missing `tool_call_id` on tool result messages caused provider HTTP 400 in the stand-in API test; first Vercel deploy rewrote every path to `/api/index` and returned 404. All fixed.
 
 ## Session log (newest first)
+
+### 30 December 2026 — push and live verification of dashboard commit `41e18d0`
+
+- Committed and pushed 41 files (seven-view dashboard, typed tool outputs, traces, policy library endpoints, tests, docs and 9 screenshots) as commit `41e18d0`.
+- Vercel auto-deployed. Live checks: `/api/policies` -> 12 documents, 46 sections, 3 conflicts; `/api/health` -> ok, llm_configured false; `/api/evals` -> available true, 15/15; `/api/state` -> 31 orders, 2 refunds with new customer/shipment fields; `/api/overview` -> 31 orders, 2 refunds, 0 pending, 0 escalations; root HTML contains the new view sections.
+- `scripts/smoke.py https://opsledger-rosy.vercel.app --wait 90` -> PASS (proposal `PR-B1E6ECDD` for `ORD-1019`, refund `RF-9FEB5035`, double confirm HTTP 409, one new row). Then `POST /api/reset` -> 31 orders, 2 refunds, Chaos off; `/api/traces` 0 after reset.
+- Local uvicorn test server on 127.0.0.1:8011 is stopped after checks. Live site was checked by HTTP requests and the smoke script, not viewed in a browser after this push.
 
 ### 30 December 2026 — seven-view dashboard, traces, policy library and docs
 
