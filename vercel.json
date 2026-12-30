@@ -1,10 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
-  ],
+  "framework": "fastapi",
   "functions": {
-    "api/index.py": {
+    "app/main.py": {
       "includeFiles": "{app/static/**,policies/**}"
     }
   }

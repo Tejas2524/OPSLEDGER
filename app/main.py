@@ -1,6 +1,7 @@
 """FastAPI app: JSON API and the one-page frontend."""
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -133,3 +134,11 @@ def reset() -> dict:
     with db.connection() as conn:
         seed.reset_demo_data(conn)
         return _state_payload(conn)
+
+
+if os.environ.get("VERCEL"):
+    # Serverless instances can start without the ASGI lifespan hook.
+    # Create tables and seed the demo data now if the database is empty.
+    db.init_db()
+    with db.connection() as conn:
+        seed.ensure_seed(conn)
