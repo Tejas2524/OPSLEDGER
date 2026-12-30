@@ -4,13 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpsLedger · Order Support Operations</title>
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        </span>
         <div>
           <p class="brand-name">OpsLedger</p>
           <p class="brand-sub">Order support desk</p>
@@ -19,38 +25,38 @@
       <nav class="nav" id="main-nav" aria-label="Main navigation">
         <p class="nav-label">Workspace</p>
         <button type="button" class="nav-item" data-view="overview">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h7V4H4v9Zm9 7h7V11h-7v9ZM4 20h7v-4H4v4Zm9-11h7V4h-7v5Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           <span>Overview</span>
         </button>
         <button type="button" class="nav-item" data-view="inbox">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Zm4 4h8V7H8v2Zm0 3h6v-2H8v2Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
           <span>Support Inbox</span>
         </button>
         <button type="button" class="nav-item" data-view="orders">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5V4Zm3 3v2h8V7H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
           <span>Orders &amp; Refunds</span>
         </button>
         <button type="button" class="nav-item" data-view="policies">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6V3Zm8 1.5V8h3.5L14 4.5ZM9 11h7v-2H9v2Zm0 4h7v-2H9v2Zm0 4h5v-2H9v2Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 9h2M8 13h8M8 17h8"/></svg>
           <span>Policy Library</span>
         </button>
         <button type="button" class="nav-item" data-view="evals">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5V4Zm3 9 2.2 2.2L15 10l1.5 1.5-6.3 6.3L7 14.6 8 13Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span>Evaluations</span>
         </button>
         <button type="button" class="nav-item" data-view="traces">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4V6Zm0 5h10v2H4v-2Zm0 5h16v2H4v-2Zm13-7h3v2h-3v-2Zm-4 5h7v2h-7v-2Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
           <span>Execution Traces</span>
         </button>
         <p class="nav-label nav-label-2">System</p>
         <button type="button" class="nav-item" data-view="settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.4 4c0-.5 0-1-.1-1.5l2-1.5-2-3.4-2.3 1a8 8 0 0 0-2.6-1.5L15 3H9l-.4 2.1A8 8 0 0 0 6 6.6l-2.3-1-2 3.4 2 1.5a9 9 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a8 8 0 0 0 2.6 1.5L9 21h6l.4-2.1a8 8 0 0 0 2.6-1.5l2.3 1 2-3.4-2-1.5c.1-.5.1-1 .1-1.5Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>
           <span>Settings</span>
         </button>
       </nav>
       <div class="sidebar-foot">
         <div class="status-chip" id="sidebar-llm"><span class="dot" aria-hidden="true"></span><span id="sidebar-llm-text">Checking runtime…</span></div>
-        <p>Demo workspace · no login required</p>
+        <p>Demo workspace · no login</p>
       </div>
     </aside>
 
@@ -123,10 +129,10 @@
                 <span class="card-note">Presets run a full example</span>
               </div>
               <div class="presets" id="presets">
-                <button type="button" class="chip chip-blue" data-preset="conflict">a. Conflicting policy</button>
-                <button type="button" class="chip chip-amber" data-preset="chaos503">b. Chaos Mode: temporary 503</button>
-                <button type="button" class="chip chip-amber" data-preset="chaosTimeout">Chaos Mode: timeout, then recovery</button>
-                <button type="button" class="chip chip-red" data-preset="injection">c. Prompt injection</button>
+                <button type="button" class="chip chip-blue" data-preset="conflict" title="Conflicting policy: ORD-1003, EU vs Platinum">a. Conflicting policy</button>
+                <button type="button" class="chip chip-amber" data-preset="chaos503" title="Chaos Mode: ORD-1901 returns two temporary 503 errors">b. Chaos: 503</button>
+                <button type="button" class="chip chip-amber" data-preset="chaosTimeout" title="Chaos Mode: ORD-1902 has a cancelled shipment and the refund response times out">Chaos: timeout</button>
+                <button type="button" class="chip chip-red" data-preset="injection" title="Prompt injection in the ORD-1911 customer note">c. Prompt injection</button>
                 <button type="button" class="chip" data-preset="missingId">Missing order ID</button>
               </div>
               <div class="messages" id="messages" aria-live="polite"></div>
@@ -288,7 +294,7 @@
             <article class="card">
               <div class="card-head"><h2>Chaos Mode</h2><span class="card-note">Deterministic failure drills</span></div>
               <div class="card-body">
-                <p>Chaos Mode simulates payment failures on <span class="mono">ORD-1901</span> (two temporary 503 errors, then success) and <span class="mono">ORD-1902</span> (a timeout after the refund is written, recovered by idempotency key).</p>
+                <p>Chaos Mode simulates payment failures on two fixed orders. <span class="mono">ORD-1901</span> returns two temporary 503 errors, backs off, then succeeds on attempt 3. <span class="mono">ORD-1902</span> has a cancelled shipment; the refund is written, the response times out, and the executor finds the refund by idempotency key and reports the recovery. If all attempts fail, it escalates and says that no refund was recorded.</p>
                 <label class="switch switch-dark">
                   <input type="checkbox" id="chaos-toggle-settings">
                   <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
@@ -313,7 +319,7 @@
             <div class="card-head"><h2>Security and transaction controls</h2></div>
             <div class="card-body">
               <ul class="check-list">
-                <li><strong>Rules in backend code.</strong> Eligibility, dates, tiers and refund maths are deterministic. The language model cannot set an amount or approve money.</li>
+                <li><strong>Rules in backend code.</strong> Eligibility, dates, tiers and refund maths are deterministic. The language model is optional and cannot set an amount or approve money.</li>
                 <li><strong>Human approval only.</strong> The agent creates a pending proposal. Only the confirm endpoint writes a refund.</li>
                 <li><strong>Idempotency and UNIQUE constraints.</strong> One refund per order and one row per idempotency key. A double click returns HTTP 409.</li>
                 <li><strong>Re-check at execution.</strong> Eligibility runs again inside the write transaction. A changed request supersedes the old proposal.</li>

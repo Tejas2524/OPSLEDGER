@@ -4,7 +4,16 @@
 
 ## Next step
 
-Pushed commit `41e18d0`; Vercel auto-deployed; live smoke PASS; live demo reset to 31 orders / 2 refunds and Chaos off. Author next: review the docs and screenshots, optionally add `GEMINI_API_KEY` / `GROQ_API_KEY` in Vercel Environment Variables and redeploy, and do the final private-window check before submitting.
+Pushed the monochrome UI redesign and copy fixes. Author next: rename the Vercel project to `opsledger` if the name is free (the plain `opsledger.vercel.app` name is owned by another project), review the docs and new screenshots, optionally add `GEMINI_API_KEY` / `GROQ_API_KEY` in Vercel Environment Variables and redeploy, and do the final private-window check before submitting.
+
+### 30 December 2026 — UI redesign, Chaos copy, LLM note, part A–D cross-check
+
+- Redesigned the frontend only (`index.html`, `style.css`, `app.js`) to a minimal monochrome style. No backend, API, schema, Chaos Mode or eval change.
+- Settings and README now describe `ORD-1902` as the brief does: cancelled shipment, refund written, response timeout, recovery by idempotency key. Local browser check with the timeout preset showed the reply: recorded, first response timed out, checked by idempotency key, no retry, nothing else pending. The timeline and trace show `recovered` and `attempts: 1`.
+- README explains that no LLM key is set on the live link and the rules planner is intentional; keys are optional.
+- Local browser check: presets fit in one row; Chaos Mode on shows an amber hairline on the top bar and a soft amber toggle; approval modal is a calm sheet; all views load; phone width 390 has no horizontal overflow (`scrollWidth` 390).
+- `pytest -q`: 79 passed. `node --check app/static/app.js`: OK. Evals unchanged at 15/15 (`evals/results/latest.json`, 2026-12-30T10:33:43Z; backend untouched).
+- Regenerated all nine screenshots from a real local run, then reset local demo data to 31 orders / 2 refunds.
 
 ## Checklist
 

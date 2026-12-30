@@ -316,6 +316,7 @@ function syncChaosUI(enabled) {
   if ($("chaos-toggle")) $("chaos-toggle").checked = on;
   if ($("chaos-toggle-settings")) $("chaos-toggle-settings").checked = on;
   if ($("settings-chaos-state")) $("settings-chaos-state").textContent = on ? "Chaos Mode is on. Refunds for ORD-1901 and ORD-1902 will simulate failures." : "Chaos Mode is off.";
+  document.body.classList.toggle("chaos-on", on);
 }
 
 function renderOrdersTable() {
@@ -626,6 +627,10 @@ function renderTimeline(trace) {
   }
   const wrap = document.createElement("div");
   wrap.className = "timeline";
+  const head = document.createElement("div");
+  head.className = "timeline-head";
+  head.textContent = "latest turn · " + formatDateTime(trace.created_at || new Date().toISOString());
+  wrap.appendChild(head);
   steps.forEach((step) => {
     const item = document.createElement("div");
     item.className = "timeline-step " + step.cls;
@@ -1131,7 +1136,7 @@ function renderSettings(data) {
   state.settings = data;
   syncChaosUI(data.chaos_mode);
   const items = [
-    ["Language model", data.llm_configured ? "Configured (server-side key)" : "Not configured — deterministic rules planner"],
+    ["Language model", data.llm_configured ? "Configured (server-side key)" : "Not set — built-in rules planner (optional)"],
     ["Agent loop cap", `${data.max_agent_steps} steps`],
     ["Refund execution attempts", `${data.max_execute_attempts} max`],
     ["Retry backoff base", `${data.retry_backoff_seconds}s`],

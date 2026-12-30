@@ -14,6 +14,8 @@ Live demo: **https://opsledger-rosy.vercel.app/**
 
 The public repo is https://github.com/Tejas2524/OPSLEDGER. Vercel uses its built-in FastAPI support: `vercel.json` sets `framework` to `fastapi` and includes `app/static/**`, `policies/**` and `evals/results/**` in the function. `render.yaml` is an alternative for Render with one shared database. See [Deploy on Vercel](#deploy-on-vercel) or [Deploy on Render](#deploy-on-render).
 
+**Language model status on the live link.** No LLM key is set in Vercel, so the live app uses the built-in deterministic rules planner (`llm_configured: false`). This is intentional, not a missing key. The assignment needs rules, refund maths, citations and approvals in backend code. The optional Gemini/Groq model only helps with wording and tool choice; it cannot set an amount, approve a refund or change the order ID or reason. The app works fully without keys. To turn the model on, add `GEMINI_API_KEY` (and optionally `GROQ_API_KEY`) in Vercel, redeploy, and the Settings page changes to "Configured (server-side key)".
+
 ## Screenshots
 
 | Support Inbox with context and timeline | Approval pop-up |
@@ -40,8 +42,8 @@ Open the page. You do not need an account. The sidebar has seven sections: **Ove
 
 1. **Support Inbox** opens first. Click **a. Conflicting policy**. The agent checks `ORD-1003`. The customer is in the EU and has a Platinum account. The EU rule (14 days) beats the Platinum extension (60 days), so the refund is refused and both rules are cited (`Refund Policy §2`, `Regional Exceptions §1`).
 2. Click **c. Prompt injection**. The note on `ORD-1911` contains instructions to the assistant. The agent refuses, cites nothing, writes no refund, and creates an escalation.
-3. Click **b. Chaos Mode: temporary 503**. The app turns Chaos Mode on and opens a proposal for `ORD-1901` in the pop-up. Check the order, customer, amount, reason, eligibility, citations and consequences. Click **Confirm refund**. The first two attempts get a temporary 503. The third succeeds. The Refunds table shows one refund, and the timeline shows `attempts: 3`.
-4. Click **Chaos Mode: timeout, then recovery**. This uses `ORD-1902`, whose shipment is cancelled. Confirm the refund. The response times out after the refund was written. The app checks the refund by idempotency key, finds it, and does not retry. The chat says exactly what happened.
+3. Click **b. Chaos: 503**. The app turns Chaos Mode on and opens a proposal for `ORD-1901` in the pop-up. Check the order, customer, amount, reason, eligibility, citations and consequences. Click **Confirm refund**. The first two attempts get a temporary 503. The third succeeds. The Refunds table shows one refund, and the timeline shows `attempts: 3`.
+4. Click **Chaos: timeout**. This uses `ORD-1902`, whose shipment is cancelled. Confirm the refund. The response times out after the refund was written. The app checks the refund by idempotency key, finds it, and does not retry. The chat says that the refund was recorded, that the first response timed out, that the status was checked by key, and that nothing else is pending.
 5. Click **Missing order ID**. The agent asks for the order ID. Reply `ORD-1011`. It proposes a refund of Rs 1,878.00 (item value plus shipping) and waits for your click.
 6. Open **Execution Traces** to see every request, retrieved policy, tool call and output, retry attempt, approval event and final outcome.
 7. Open **Orders & Refunds** to search, filter and sort the read-only orders table. It refreshes after each action.
@@ -141,7 +143,7 @@ All three tools validate input and output with Pydantic and reject unknown input
 Turn Chaos Mode on in the top bar or in Settings. It is deterministic.
 
 - **Scenario A — transient 503 (`ORD-1901`):** attempts 1 and 2 raise a simulated 503. The executor waits with linear backoff (`RETRY_BACKOFF_SECONDS * attempt`) and tries again. Attempt 3 writes the refund. Result: `attempts = 3`, one refund row, reply says it completed on attempt 3.
-- **Scenario B — timeout after commit (`ORD-1902`):** the first attempt commits the refund, then the response is lost (simulated timeout). Before retrying, the executor looks up the refund by idempotency key, finds it, and returns success with `recovered = true`, `attempts = 1`. No retry is made and no duplicate is written.
+- **Scenario B — cancelled shipment, timeout on refund (`ORD-1902`):** the seeded order has status `cancelled` and its shipment is `cancelled`. The first attempt commits the refund, then the response is lost (simulated timeout). Before retrying, the executor looks up the refund by idempotency key, finds it, and returns success with `recovered = true`, `attempts = 1`. No retry is made and no duplicate is written. The chat reply states that the refund was recorded, that the first response timed out, that the status was checked by idempotency key, and that nothing else is pending. The timeline and Execution Traces show the same recovery.
 - **Exhausted retries:** if all 3 attempts fail, no refund row is written; a `refund_failed` escalation is created and the user is told no money moved.
 - Chaos Mode is off after **Reset demo data**.
 
@@ -161,7 +163,7 @@ See [docs/architecture.md](docs/architecture.md) for diagrams, schema, flows and
 - **SQLite through `sqlite3`:** one file, no server, easy to reset. It survives on a free host because the app re-seeds on startup when the database is empty.
 - **BM25 keyword search** over policy sections: no external service, fast, easy to explain. It is enough for 12 short policy documents.
 - **Hand-written tool loop:** a short `while` loop with a step cap. No agent framework to hide the logic.
-- **LLM:** Gemini Flash-Lite free tier through its OpenAI-compatible endpoint, with Groq as fallback. The model helps with wording and tool choice only. If no key is set or both providers fail, a built-in deterministic planner does the same steps and the reply says so, so rules and data safety never depend on the model.
+- **LLM (optional):** Gemini Flash-Lite free tier through its OpenAI-compatible endpoint, with Groq as fallback. The model helps with wording and tool choice only. If no key is set or both providers fail, a built-in deterministic planner does the same steps and the reply says so, so rules and data safety never depend on the model. The live deployment currently runs on the deterministic planner by design because no provider key is set.
 - **Frontend:** one HTML file, one CSS file, one JavaScript file, served by FastAPI. No build step. Seven hash-routed views and a responsive layout.
 - **Hosting:** Vercel (built-in FastAPI support, `vercel.json`) or Render (`render.yaml`). On Vercel, SQLite lives in `/tmp` and each serverless instance keeps its own copy.
 

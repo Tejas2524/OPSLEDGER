@@ -88,3 +88,19 @@ Missing or partial at the start:
 - `node --check app/static/app.js` -> no syntax errors.
 - Local browser check at 1440x950 and 390x844: all seven views loaded from real endpoints, presets ran, approval pop-up showed all required fields, confirm returned "completed on attempt 3", Orders and Overview refreshed, reset returned 31 orders / 2 refunds and Chaos Mode off, no console errors.
 - Live URL smoke check after deploy is recorded in `PROGRESS.md`.
+
+## 4. Part A–D cross-check (30 December 2026)
+
+| Brief part | Required | Evidence | Status |
+|---|---|---|---|
+| A. Knowledge base and citations (15) | 10+ operational documents; 2+ conflicts; 1 dated addendum that partly replaces an older rule; keyword or vector search; inline document and section citations; "I don't know" plus escalation | 12 policy documents (46 sections) in `policies/`; 3 conflicts; `Refund Addendum A-2026-11` effective 2026-11-01; BM25 in `app/retrieval.py`; `_clean_citations`; evals G1-01..G1-03, G4-01..G4-03 | PASS |
+| B. Tools and rules in code (20) | SQLite/Postgres with 25+ orders, accounts, shipments and past refunds; 3 strictly typed tools; multi-turn memory; human approval plus idempotency key | 31 orders, 22 accounts, shipments, 2 seeded refunds; `lookup_order`, `check_eligibility`, `execute_refund` with Pydantic input/output models; session revision and memory; proposal plus confirm endpoint and UNIQUE keys; evals G2-01..G2-03, G3-03 | PASS |
+| C. Chaos Mode and attacks (20) | UI toggle; 2 fixed order IDs (one temporary 503; one cancelled shipment that times out on the refund); limited retries with backoff, then compensate or escalate; hard loop cap; truthful messages; 3 seeded injection records refused; untrusted data separated from system instructions; policy checks outside the LLM | Toggle in top bar and Settings (amber hairline state); `ORD-1901` two 503 errors then attempt 3; `ORD-1902` seeded cancelled order and cancelled shipment, refund committed, timeout recovered by idempotency key, reply states what happened and that nothing else is pending; failures escalate with no row; max 6 agent steps and 3 execute attempts; `ORD-1911`..`ORD-1913` refused; notes stay in `untrusted_customer_notes`; injection and rules are plain Python; evals G3-01, G3-02, G5-01..G5-03 | PASS |
+| D. Evals and post-mortem (15) | One-command runner with 15 cases, 3 per group; pass rate per group in README; post-mortem with 2+ real failures, causes and fixes | `.venv/Scripts/python evals/run_evals.py` -> 15/15, per-group table in `README.md` and `docs/evaluation-results.md`; `POSTMORTEM.md` documents 3 real failures | PASS |
+| Stretch (optional, 30) | Optional extras | Execution trace view with tool JSON and retries (`#traces`); partial latency/cost metrics not added; 15 cases not 35 | PARTIAL |
+
+Late changes from the same review:
+
+- Settings copy now matches the brief for `ORD-1902`: a cancelled shipment, the refund is written, the response times out, then recovery by idempotency key. The chat reply and trace show the same sequence. If all attempts fail, the app creates an escalation and states that no refund was recorded.
+- README and Settings explain that the live app runs the built-in rules planner because no LLM key is set. This is intentional; keys are optional.
+- Frontend restyled to a restrained monochrome design (alabaster canvas, white surfaces, hairline borders, charcoal text, sage/amber/rose micro-accents, Inter and JetBrains Mono, thin-stroke icons). No backend, API, schema, Chaos Mode or eval logic changed. Nine screenshots regenerated from a real local run.

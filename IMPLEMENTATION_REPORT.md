@@ -116,3 +116,10 @@ Not run because they do not exist or need the author's keys:
 | — | Shared persistence on Vercel | PARTIAL | `/tmp` per instance; Render alternative provided |
 | — | Frontend unit tests / lint / typecheck / build | PARTIAL | Not configured for no-build frontend |
 | — | Stretch: 35 eval cases | PARTIAL | 15 required cases delivered |
+
+## Late review changes (30 December 2026)
+
+- Frontend redesigned to a minimal monochrome system: `#FAFAFA` canvas, `#FFFFFF` cards with 1px hairlines, charcoal `#111827` text and primary buttons, muted sage/amber/rose micro-accents, light-gray sidebar with 1.5px stroke icons, Inter plus JetBrains Mono for IDs, money and citations, tabular figures, single-row presets, flat chat bubbles, hairline timeline, calm approval sheet. Only `app/static/index.html`, `app/static/style.css` and `app/static/app.js` changed; no backend, API, schema, Chaos Mode or eval change.
+- `ORD-1902` copy on the Settings page and README now says: cancelled shipment, refund written, response times out, recovered by idempotency key. Verified in the local browser that the chat reply states the timeout, the key check, no retry and nothing else pending.
+- README and Settings state that the live app uses the built-in deterministic rules planner on purpose because no LLM key is set; keys are optional.
+- All nine screenshots in `docs/screenshots/` were captured again from a real local run with the new design.
