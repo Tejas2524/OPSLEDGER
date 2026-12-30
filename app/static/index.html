@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpsLedger</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>OpsLedger</h1>
+        <p class="sub">Order support desk</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="switch" title="Simulate payment failures on ORD-1901 and ORD-1902">
+        <input type="checkbox" id="chaos-toggle">
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        <span class="switch-label">Chaos Mode</span>
+      </label>
+      <button type="button" id="reset-btn" class="btn btn-hollow">Reset demo data</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card chat-card" aria-label="Chat">
+      <div class="card-head">
+        <h2>Support chat</h2>
+        <span class="card-note">Presets run a full example</span>
+      </div>
+      <div class="presets" id="presets">
+        <button type="button" class="chip" data-preset="chaos503">Chaos Mode: temporary 503</button>
+        <button type="button" class="chip" data-preset="chaosTimeout">Chaos Mode: timeout, then recovery</button>
+        <button type="button" class="chip" data-preset="conflict">Conflicting policy</button>
+        <button type="button" class="chip" data-preset="injection">Injection order</button>
+        <button type="button" class="chip" data-preset="missingId">Missing order ID</button>
+      </div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <input type="text" id="message-input" placeholder="Ask about an order or a policy, for example ORD-1004" autocomplete="off" maxlength="1000">
+        <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+      </form>
+      <p class="hint" id="llm-hint">Refund amounts are calculated by the rules engine. Every change needs your confirmation.</p>
+    </section>
+
+    <section class="card data-card" aria-label="Data">
+      <div class="data-block">
+        <h2>Refunds</h2>
+        <div class="table-wrap">
+          <table id="refunds-table">
+            <thead><tr><th>Refund</th><th>Order</th><th>Amount</th><th>Reason</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="data-block">
+        <h2>Orders</h2>
+        <div class="table-wrap">
+          <table id="orders-table">
+            <thead><tr><th>Order</th><th>Item</th><th>Status</th><th>Total</th><th>Account</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="approval-modal" role="dialog" aria-modal="true" aria-labelledby="approval-title">
+    <div class="modal modal-approve">
+      <h2 id="approval-title">Confirm refund</h2>
+      <p class="modal-line"><span>Order</span><strong id="approval-order" class="mono"></strong></p>
+      <p class="modal-line"><span>Reason</span><strong id="approval-reason"></strong></p>
+      <p class="modal-line modal-amount"><span>Amount</span><strong id="approval-amount"></strong></p>
+      <div id="approval-detail" class="modal-detail"></div>
+      <p class="modal-sources" id="approval-sources"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="approval-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="approval-confirm">Confirm refund</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal modal-danger">
+      <h2 id="reset-title">Reset demo data</h2>
+      <p>This deletes all refunds, escalations and chat sessions, then loads the demo orders again with today's dates. Chaos Mode is turned off.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="reset-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="reset-confirm">Reset data</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
