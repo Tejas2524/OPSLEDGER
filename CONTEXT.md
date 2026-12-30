@@ -4,7 +4,7 @@ Stable knowledge for handover. Update this file when a design decision changes.
 
 - **Goal:** graded take-home assignment: an order-support agent with rules in code, policy citations, chaos handling and evals.
 - **Deadline:** Thursday 31 December 2026, 12:00 PM IST (form closes sharp). Target submit time: 9:00 AM IST, 31 December 2026.
-- **Repo name:** `OPSLEDGER`. App name inside: OpsLedger.
+- **Repo name:** `OPSLEDGER` (public: https://github.com/Tejas2524/OPSLEDGER). App name inside: OpsLedger.
 
 ## 1. Non-negotiable rules (from the brief)
 
@@ -201,7 +201,7 @@ python -m venv .venv
 
 Smoke script: writes one real refund to the target database (tries candidates `ORD-1019`, `ORD-1006`, `ORD-1004`, `ORD-1009`, `ORD-1017`, `ORD-1015` and skips ones that are already refunded). Exit code 0 pass, 1 fail, 2 missing URL.
 
-Deploy on Vercel: push the public GitHub repo `OPSLEDGER` -> Vercel **Add New... > Project** -> Deploy (reads `vercel.json`) -> add `GEMINI_API_KEY` and `GROQ_API_KEY` in Settings > Environment Variables -> redeploy. The app uses `/tmp/opsledger.db` when `VERCEL=1`.
+Deploy on Vercel: Vercel **Add New... > Project** -> pick `Tejas2524/OPSLEDGER` -> Deploy (reads `vercel.json`) -> add `GEMINI_API_KEY` and `GROQ_API_KEY` in Settings > Environment Variables -> redeploy. The app uses `/tmp/opsledger.db` when `VERCEL=1`.
 
 Deploy on Render: GitHub public repo -> Render Blueprint (`render.yaml`) -> set `GEMINI_API_KEY` and `GROQ_API_KEY` as secrets.
 

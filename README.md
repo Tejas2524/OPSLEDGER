@@ -4,7 +4,7 @@ OpsLedger is a small order-support desk for a fictional online shop. A customer 
 
 ## Live link
 
-Not deployed yet. The repo is `OPSLEDGER`. Two deploy files are ready: `vercel.json` with `api/index.py` for Vercel, and `render.yaml` for Render. See [Deploy on Vercel](#deploy-on-vercel) or [Deploy on Render](#deploy-on-render), then put the URL here.
+Not deployed yet. The public repo is https://github.com/Tejas2524/OPSLEDGER. Two deploy files are ready: `vercel.json` with `api/index.py` for Vercel, and `render.yaml` for Render. See [Deploy on Vercel](#deploy-on-vercel) or [Deploy on Render](#deploy-on-render), then put the URL here.
 
 ## Try it in 2 minutes
 
@@ -69,7 +69,7 @@ Key points:
 - **Hand-written tool loop**: a short `while` loop with a step cap. No agent framework to hide the logic.
 - **LLM**: Gemini Flash-Lite free tier through its OpenAI-compatible endpoint, with Groq as fallback. The model helps with wording and tool choice only. If no key is set or both providers fail, a built-in deterministic planner does the same steps and the reply says so, so rules and data safety never depend on the model.
 - **Frontend**: one HTML file, one CSS file, one JavaScript file, served by FastAPI. No build step.
-- **Hosting**: one Render free web service from `render.yaml`.
+- **Hosting**: Render (`render.yaml`) or Vercel (`vercel.json` + `api/index.py`). On Vercel, SQLite lives in `/tmp` and each serverless instance keeps its own copy.
 
 Free-tier notes:
 
@@ -109,7 +109,7 @@ Check the model names in the provider consoles before you deploy. They are set i
 
 ### Deploy on Vercel
 
-1. Push this repo to GitHub (public) with the name `OPSLEDGER`.
+1. Use the public repo https://github.com/Tejas2524/OPSLEDGER.
 2. In Vercel: **Add New...** then **Project**, pick the `OPSLEDGER` repo, and click **Deploy**. Vercel reads `vercel.json` and sends every path to `api/index.py`.
 3. In the project: **Settings** then **Environment Variables**. Add `GEMINI_API_KEY` (and `GROQ_API_KEY` if you have one). They are optional; the app works without them. Redeploy after adding them.
 4. Open the `vercel.app` URL in a private window. Put it at the top of this README. Run `python scripts/smoke.py https://your-app.vercel.app --wait 90`.
@@ -117,7 +117,7 @@ Check the model names in the provider consoles before you deploy. They are set i
 
 ### Deploy on Render
 
-1. Push this repo to GitHub (public).
+1. Use the public repo https://github.com/Tejas2524/OPSLEDGER.
 2. In Render: **New +** then **Blueprint**, pick this repo. Render reads `render.yaml`.
 3. Add `GEMINI_API_KEY` (and `GROQ_API_KEY` if you have one) as secret values. The app still works without them.
 4. Deploy, wait for the first build, then open the `onrender.com` URL in a private window. Put it at the top of this README.
