@@ -13,7 +13,7 @@ Stable knowledge for handover. Update this file when a design decision changes.
 3. Never refund the same order twice.
 4. No secrets in the repo. Pin every dependency. Include `.env.example`.
 5. Never invent results. Pass rates, latency and failures come from real runs. Never edit a test just to make it pass. If an expected value is wrong, record why.
-6. **Do not write the post-mortem.** The brief requires the author to write it. Record each real eval failure in `PROGRESS.md` (test ID, expected, actual, cause, fix, commit), and leave a marked empty Post-mortem section in the README.
+6. **Post-mortem uses real build facts only.** The latest instruction asked for `POSTMORTEM.md` and a README post-mortem section. Both record only real failures from the build log (addendum date parser, missing `tool_call_id`, Vercel rewrite 404). The author should review and personalise them before submission. Record any real eval failure in `PROGRESS.md` (test ID, expected, actual, cause, fix, commit).
 7. **No trace of any coding assistant** in the repo or project: no assistant or tool names in code, comments, docs, filenames, branch names or commit messages; no "Co-authored-by" or "Generated with" lines. Commit with the configured git identity. Exclude tool folders and instruction files through `.git/info/exclude`, not `.gitignore`.
 8. Keep `docs/brief/` out of the public repo, also through `.git/info/exclude`.
 9. The author must explain and extend this code live. Use small files, plain functions, type hints and short docstrings. No clever abstractions.
@@ -59,10 +59,15 @@ Stable knowledge for handover. Update this file when a design decision changes.
 - Save results to a file and put the pass rate per group in the README.
 
 ### Live app
-- Public, no login, no setup, no API key from the evaluator. One screen.
-- Multi-turn chat with one-click presets: Chaos Mode failure, conflicting-policy case, injection order.
-- Chaos Mode toggle and approval pop-up.
-- Read-only orders and refunds tables that update after each action.
+- Public, no login, no setup, no API key from the evaluator. One page with seven views.
+- Required navigation: Overview, Support Inbox, Orders & Refunds, Policy Library, Evaluations, Execution Traces, Settings.
+- Support Inbox: multi-turn chat with one-click presets (conflicting policy, Chaos Mode failure, prompt injection), context panel and tool timeline.
+- Overview: total orders, total refunds, pending approvals, escalations, charts and recent activity from real data.
+- Orders & Refunds: searchable, sortable, paginated read-only tables that refresh after each action.
+- Policy Library: searchable documents with title, ID, version, effective date, sections, superseded sections, related addenda, conflicts and precedence.
+- Evaluations: groups, totals, pass rates, failed-test details and cases from the latest saved run.
+- Execution Traces: request, retrieved documents, tool calls/outputs, retries, approval events and outcome.
+- Settings: Chaos Mode, demo reset, safe runtime limits and security controls.
 - Clean, readable layout that also works on a phone.
 
 ### Stretch (only after every must-have passes on the live link)
@@ -92,32 +97,39 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 
 | File | One line |
 |---|---|
-| `app/main.py` | FastAPI app, routes, startup seed, state payload |
+| `app/main.py` | FastAPI app, routes, startup seed, state, overview, policies, evals, traces and settings endpoints |
 | `app/config.py` | env readers, agent limits, Chaos order IDs |
 | `app/clock.py` | injectable clock; `set_clock()` freezes time in tests |
 | `app/db.py` | schema, connections, `transaction()` (BEGIN IMMEDIATE), settings |
 | `app/seed.py` | accounts, 31 orders, items, shipments, 2 refunds, reset |
 | `app/policy_loader.py` | parses `policies/*.md` into numbered sections and citations |
+| `app/policy_library.py` | read-only policy metadata, conflicts, addenda and precedence payload |
 | `app/retrieval.py` | tokenizer, BM25 index, term coverage |
 | `app/rules.py` | precedence ranks, window/fee conflict resolver, `evaluate_eligibility` |
-| `app/tools.py` | the 3 typed tools; retry, timeout recovery, idempotency, chaos |
-| `app/agent.py` | intent parsing, tool loop, proposals, confirm/decline, policy answers |
+| `app/tools.py` | the 3 typed tools with typed input and output models; retry, timeout recovery, idempotency, chaos |
+| `app/agent.py` | intent parsing, tool loop, proposals, confirm/decline, policy answers, trace recording |
+| `app/traces.py` | execution trace storage and listing (capped at 200 rows) |
 | `app/injection.py` | regex patterns for prompt injection |
 | `app/llm.py` | Gemini/Groq chat client with pacing and Retry-After |
 | `app/money.py` | paise formatter |
-| `app/static/index.html` | single page: chat, presets, tables, two modals |
-| `app/static/style.css` | minimal plain styles, phone layout |
-| `app/static/app.js` | chat calls, approval pop-up, tables, chaos toggle, reset |
-| `vercel.json` | Vercel config: `framework` = `fastapi`, includes `app/static/**` and `policies/**` in the function |
-| `policies/*.md` | 12 policy documents (11 policies + precedence) |
-| `tests/*.py` | 76 pytest tests, including `test_llm.py` (LLM client and tool loop against a local stand-in API) |
+| `app/static/index.html` | single page with seven views, two modals and toast stack |
+| `app/static/style.css` | enterprise dashboard styles, responsive sidebar and phone layout |
+| `app/static/app.js` | hash routing, seven views, chat, approval pop-up, tables, chaos toggle, reset, toasts |
+| `vercel.json` | Vercel config: `framework` = `fastapi`, includes `app/static/**`, `policies/**` and `evals/results/**` in the function |
+| `policies/*.md` | 12 policy documents (11 policies + precedence) with version and effective-date metadata |
+| `tests/*.py` | 79 pytest tests, including `test_llm.py` (LLM client and tool loop against a local stand-in API) and new API tests for overview, policies, settings, evals, traces and reset |
 | `evals/cases.py` | 15 eval cases, 3 per group |
 | `evals/run_evals.py` | eval runner, writes `evals/results/latest.json` |
 | `scripts/smoke.py` | post-deploy smoke check: health, chat, one confirm, double confirm (409), state |
 | `requirements.txt` | pinned dependencies |
 | `.env.example` | env variable names only |
 | `render.yaml` | Render Blueprint for one free service |
-| `vercel.json` | Vercel config |
+| `docs/architecture.md` | architecture, schema, flows and contracts |
+| `docs/evaluation-results.md` | actual eval run evidence |
+| `docs/screenshots/*.png` | 9 real screenshots captured with headless Chrome |
+| `PROJECT_AUDIT.md` | requirement audit with evidence and PASS/PARTIAL/FAIL |
+| `IMPLEMENTATION_REPORT.md` | changes, tests, limits and acceptance report |
+| `POSTMORTEM.md` | three real build failures, causes and fixes |
 
 ## 5. Database schema
 
@@ -127,6 +139,7 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 - `shipments(shipment_id PK, order_id FK, carrier, status, shipped_at, delivered_at, sla_days)`
 - `refunds(refund_id PK, order_id UNIQUE, idempotency_key UNIQUE, amount_paise, reason, citations_json, source, created_at)`
 - `escalations(escalation_id PK, session_id, order_id, kind, summary, created_at)`
+- `traces(trace_id PK, session_id, request, outcome, created_at, payload_json)`
 - `proposals(proposal_id PK, session_id, order_id, reason, idempotency_key UNIQUE, amount_paise, status pending/confirmed/declined/superseded/failed, request_revision, created_at, decided_at, result_json)`
 - `sessions(session_id PK, state_json, revision, created_at, updated_at)`
 - `settings(key PK, value)` — `chaos_mode` is `on`/`off`
@@ -200,7 +213,7 @@ python -m venv .venv
 
 Smoke script: writes one real refund to the target database (tries candidates `ORD-1019`, `ORD-1006`, `ORD-1004`, `ORD-1009`, `ORD-1017`, `ORD-1015` and skips ones that are already refunded). Exit code 0 pass, 1 fail, 2 missing URL.
 
-Deploy on Vercel: Vercel **Add New... > Project** -> pick `Tejas2524/OPSLEDGER` -> Deploy (reads `vercel.json`) -> add `GEMINI_API_KEY` and `GROQ_API_KEY` in Settings > Environment Variables -> redeploy. The app uses `/tmp/opsledger.db` when `VERCEL=1`.
+Deploy on Vercel: Vercel **Add New... > Project** -> pick `Tejas2524/OPSLEDGER` -> Deploy (reads `vercel.json`, which includes `app/static/**`, `policies/**` and `evals/results/**`) -> add `GEMINI_API_KEY` and `GROQ_API_KEY` in Settings > Environment Variables -> redeploy. The app uses `/tmp/opsledger.db` when `VERCEL=1`.
 
 Deploy on Render: GitHub public repo -> Render Blueprint (`render.yaml`) -> set `GEMINI_API_KEY` and `GROQ_API_KEY` as secrets.
 
@@ -227,4 +240,7 @@ Deploy on Render: GitHub public repo -> Render Blueprint (`render.yaml`) -> set 
 - **Reset demo data wipes every table and re-seeds.** Evaluators share one database, so this button exists with its own confirmation modal.
 - **Valid tool transcript for OpenAI-compatible providers.** Tool result messages carry `tool_call_id` and `name` matching the assistant tool call. After a deterministic-planner step, the next LLM call starts from a fresh transcript with a short tool-result summary, because a tool message without a matching assistant tool call is rejected with HTTP 400. Found by `tests/test_llm.py` against a local stand-in API.
 - **`docs/brief/` not present in this folder.** The brief PDFs were not in the workspace at build time. This file copies sections 3 and 5 of the master prompt instead.
+- **Execution traces are stored per chat turn and approval decision.** `traces` holds request, retrieved documents, tool inputs/outputs (notes text excluded), retry summary, approval events, final outcome and reply. Reset clears traces.
+- **Seven-view single-page UI with hash routing.** No build step. Support Inbox is the default view. All charts and counts come from `/api/overview`; policy data from `/api/policies`; eval data from `/api/evals` (saved JSON, included in the Vercel function); traces from `/api/traces`; runtime limits from `/api/settings`.
+- **Tool outputs are typed.** Pydantic output models validate lookup, eligibility and refund results; inputs keep `extra="forbid"`.
 - **Vercel uses native FastAPI routing.** Vercel detects FastAPI from `requirements.txt` and serves `app/main.py` for every path. `vercel.json` sets `"framework": "fastapi"` and includes `app/static/**` and `policies/**` in the function. Do not add rewrites to `/api/...`: they replace the FastAPI default route and every path returns 404 (seen on the first deploy; fixed in commit `3eb2d10`). On Vercel the filesystem is read-only except `/tmp`, so `config.database_path()` returns `/tmp/opsledger.db` when `VERCEL=1`; each instance has its own demo database. `app/main.py` also seeds at import time when `VERCEL` is set, because serverless instances may skip the lifespan hook. Render stays supported (`render.yaml`).

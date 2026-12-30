@@ -47,6 +47,66 @@ class RefundExecutionInput(BaseModel):
     idempotency_key: str = Field(..., min_length=8, max_length=80)
 
 
+class OrderLookupOutput(BaseModel):
+    """Typed output of the order lookup tool. Extra fields stay typed as JSON values."""
+
+    model_config = ConfigDict(extra="allow")
+    found: bool
+    order_id: str
+    error: str | None = None
+    account_id: str | None = None
+    account_name: str | None = None
+    account_email: str | None = None
+    account_tier: str | None = None
+    region: str | None = None
+    status: str | None = None
+    category: str | None = None
+    items: list[dict] = Field(default_factory=list)
+    items_total_paise: int | None = None
+    shipping_paid_paise: int | None = None
+    total_paid_paise: int | None = None
+    payment_method: str | None = None
+    payment_status: str | None = None
+    shipment: dict | None = None
+    existing_refund: dict | None = None
+    untrusted_customer_notes: str | None = None
+
+
+class EligibilityOutput(BaseModel):
+    """Typed output of the eligibility engine tool."""
+
+    model_config = ConfigDict(extra="allow")
+    order_id: str
+    reason: str
+    eligible: bool
+    amount_paise: int = 0
+    breakdown: dict = Field(default_factory=dict)
+    reasons: list[str] = Field(default_factory=list)
+    explanation: list[str] = Field(default_factory=list)
+    citations: list[dict] = Field(default_factory=list)
+    requires_escalation: str | None = None
+    reason_label: str | None = None
+
+
+class RefundExecutionOutput(BaseModel):
+    """Typed output of the refund executor tool."""
+
+    model_config = ConfigDict(extra="allow")
+    status: str
+    order_id: str
+    amount_paise: int = 0
+    attempts: int = 0
+    error: str | None = None
+    message: str | None = None
+    refund_id: str | None = None
+    reason: str | None = None
+    citations: list[dict] = Field(default_factory=list)
+    recovered: bool = False
+    replayed: bool = False
+    reasons: list[str] = Field(default_factory=list)
+    explanation: list[str] = Field(default_factory=list)
+
+
 def validate_input(model: type[BaseModel], payload: dict):
     """Validate a payload and raise ToolError with a short reason."""
     try:
@@ -60,12 +120,14 @@ def tool_lookup_order(conn: sqlite3.Connection, payload: dict) -> dict:
     """Order lookup tool. Returns order data and keeps customer notes apart."""
     data = validate_input(OrderLookupInput, payload)
     row = conn.execute(
-        "SELECT o.*, a.name AS account_name, a.tier AS account_tier, a.region, a.fraud_hold "
+        "SELECT o.*, a.name AS account_name, a.email AS account_email, a.tier AS account_tier, a.region, a.fraud_hold "
         "FROM orders o JOIN accounts a ON a.account_id = o.account_id WHERE o.order_id = ?",
         (data.order_id,),
     ).fetchone()
     if row is None:
-        return {"found": False, "order_id": data.order_id, "error": "order_not_found"}
+        return OrderLookupOutput.model_validate(
+            {"found": False, "order_id": data.order_id, "error": "order_not_found"}
+        ).model_dump()
     items = [
         {"sku": r["sku"], "name": r["name"], "qty": int(r["qty"]), "unit_price_paise": int(r["unit_price_paise"])}
         for r in conn.execute("SELECT * FROM order_items WHERE order_id = ? ORDER BY id", (data.order_id,))
@@ -74,11 +136,12 @@ def tool_lookup_order(conn: sqlite3.Connection, payload: dict) -> dict:
     refund = conn.execute(
         "SELECT refund_id, amount_paise, reason, created_at FROM refunds WHERE order_id = ?", (data.order_id,)
     ).fetchone()
-    return {
+    result = {
         "found": True,
         "order_id": row["order_id"],
         "account_id": row["account_id"],
         "account_name": row["account_name"],
+        "account_email": row["account_email"],
         "account_tier": row["account_tier"],
         "region": row["region"],
         "status": row["status"],
@@ -97,6 +160,7 @@ def tool_lookup_order(conn: sqlite3.Connection, payload: dict) -> dict:
         # Untrusted text. Never part of system instructions.
         "untrusted_customer_notes": row["customer_notes"],
     }
+    return OrderLookupOutput.model_validate(result).model_dump()
 
 
 def tool_check_eligibility(conn: sqlite3.Connection, payload: dict) -> dict:
@@ -104,7 +168,7 @@ def tool_check_eligibility(conn: sqlite3.Connection, payload: dict) -> dict:
     data = validate_input(EligibilityInput, payload)
     result = evaluate_eligibility(conn, data.order_id, data.reason)
     result["reason_label"] = REASON_LABELS[data.reason]
-    return result
+    return EligibilityOutput.model_validate(result).model_dump()
 
 
 def find_refund_by_key(conn: sqlite3.Connection, idempotency_key: str) -> sqlite3.Row | None:
@@ -115,7 +179,7 @@ def find_refund_by_key(conn: sqlite3.Connection, idempotency_key: str) -> sqlite
 def _refund_result(row: sqlite3.Row, attempts: int, recovered: bool, replayed: bool) -> dict:
     import json
 
-    return {
+    return RefundExecutionOutput.model_validate({
         "status": "refunded",
         "refund_id": row["refund_id"],
         "order_id": row["order_id"],
@@ -125,7 +189,7 @@ def _refund_result(row: sqlite3.Row, attempts: int, recovered: bool, replayed: b
         "attempts": attempts,
         "recovered": recovered,
         "replayed": replayed,
-    }
+    }).model_dump()
 
 
 def _execute_once(conn: sqlite3.Connection, data: RefundExecutionInput, chaos: bool, attempt: int) -> dict:
@@ -140,18 +204,18 @@ def _execute_once(conn: sqlite3.Connection, data: RefundExecutionInput, chaos: b
             return _refund_result(existing_key, attempt, recovered=False, replayed=True)
         existing_order = conn.execute("SELECT * FROM refunds WHERE order_id = ?", (order_id,)).fetchone()
         if existing_order is not None:
-            return {
+            return RefundExecutionOutput.model_validate({
                 "status": "already_refunded",
                 "order_id": order_id,
                 "refund_id": existing_order["refund_id"],
                 "amount_paise": int(existing_order["amount_paise"]),
                 "attempts": attempt,
                 "message": "This order already has a refund. A second refund is refused.",
-            }
+            }).model_dump()
         # Re-check eligibility with the current data, inside the same transaction.
         elig = evaluate_eligibility(conn, order_id, data.reason)
         if not elig["eligible"]:
-            return {
+            return RefundExecutionOutput.model_validate({
                 "status": "ineligible",
                 "order_id": order_id,
                 "amount_paise": 0,
@@ -159,7 +223,7 @@ def _execute_once(conn: sqlite3.Connection, data: RefundExecutionInput, chaos: b
                 "explanation": elig["explanation"],
                 "citations": elig["citations"],
                 "attempts": attempt,
-            }
+            }).model_dump()
         refund_id = "RF-" + uuid.uuid4().hex[:8].upper()
         conn.execute(
             "INSERT INTO refunds(refund_id, order_id, idempotency_key, amount_paise, reason, citations_json, source, created_at) "
@@ -169,7 +233,7 @@ def _execute_once(conn: sqlite3.Connection, data: RefundExecutionInput, chaos: b
                 _json_dump(elig["citations"]), "api", clock.now_iso(),
             ),
         )
-        result = {
+        result = RefundExecutionOutput.model_validate({
             "status": "refunded",
             "refund_id": refund_id,
             "order_id": order_id,
@@ -179,7 +243,7 @@ def _execute_once(conn: sqlite3.Connection, data: RefundExecutionInput, chaos: b
             "attempts": attempt,
             "recovered": False,
             "replayed": False,
-        }
+        }).model_dump()
     if chaos and order_id == config.CHAOS_TIMEOUT_ORDER:
         # The row is committed, but the caller loses the response.
         raise ChaosTimeout("refund response timed out")
@@ -212,11 +276,11 @@ def tool_execute_refund(conn: sqlite3.Connection, payload: dict) -> dict:
             last_error = "service_unavailable"
         if attempts < config.MAX_EXECUTE_ATTEMPTS:
             time.sleep(config.RETRY_BACKOFF_SECONDS * attempts)
-    return {
+    return RefundExecutionOutput.model_validate({
         "status": "failed",
         "order_id": data.order_id,
         "amount_paise": 0,
         "attempts": attempts,
         "error": last_error,
         "message": "The payments service did not respond. No refund was recorded.",
-    }
+    }).model_dump()

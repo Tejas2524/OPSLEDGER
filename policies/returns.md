@@ -1,5 +1,8 @@
 # Returns Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Return window
 Change-of-mind returns must be requested within the change-of-mind window that applies to the order.
 

@@ -1,5 +1,8 @@
 # Policy Precedence
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Order of precedence
 When two policy rules conflict, the rule from the higher document in this list wins. The order is:
 1. Regional Exceptions

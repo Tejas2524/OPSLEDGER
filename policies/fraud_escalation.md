@@ -1,5 +1,8 @@
 # Fraud Escalation Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Fraud review flag
 An account can be placed under fraud review. The flag is stored on the account record as fraud_hold.
 

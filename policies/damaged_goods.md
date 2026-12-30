@@ -1,5 +1,8 @@
 # Damaged Goods Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Reporting damage
 Damage must be reported within 30 days of delivery.
 

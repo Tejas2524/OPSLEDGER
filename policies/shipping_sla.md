@@ -1,5 +1,8 @@
 # Shipping and SLA Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Delivery SLA
 Standard delivery is 5 working days from dispatch for orders in India and 7 working days from dispatch for international orders.
 

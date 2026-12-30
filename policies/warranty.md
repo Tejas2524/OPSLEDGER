@@ -1,5 +1,8 @@
 # Warranty Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Defect coverage
 Manufacturing defects are covered for 30 days from delivery.
 

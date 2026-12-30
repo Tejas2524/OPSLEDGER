@@ -1,5 +1,8 @@
 # Regional Exceptions
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. European Union cooling-off window
 For orders shipped to an EU country, the change-of-mind window is 14 days from delivery. Account Tier Rules §3 extensions and the electronics window in Refund Policy Addendum A-2026-11 do not apply to EU orders. This rule overrides Refund Policy §2 and ranks first in the precedence order.
 

@@ -1,5 +1,6 @@
 # Refund Policy Addendum A-2026-11
 
+Version: 1.0
 Effective date: 2026-11-01
 
 ## 1. Electronics change-of-mind window

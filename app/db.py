@@ -99,6 +99,15 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS traces (
+    trace_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT,
+    request TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    payload_json TEXT NOT NULL
+);
 """
 
 
@@ -144,6 +153,7 @@ def init_db(path: Path | None = None) -> None:
 def clear_all(conn: sqlite3.Connection) -> None:
     """Delete every row from every table. Used by the demo reset."""
     for table in (
+        "traces",
         "proposals",
         "sessions",
         "escalations",

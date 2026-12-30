@@ -1,5 +1,8 @@
 # Payments Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Currency and storage
 All amounts are in Indian rupees (INR) and are stored as integer paise. One rupee is 100 paise.
 

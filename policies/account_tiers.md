@@ -1,5 +1,8 @@
 # Account Tier Rules
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Tiers
 Every account has one of three tiers: Silver, Gold or Platinum.
 

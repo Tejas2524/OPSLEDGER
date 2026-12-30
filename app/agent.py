@@ -10,6 +10,7 @@ from app.injection import detect_injection
 from app.money import format_paise
 from app.policy_loader import cite, dedupe_citations, format_citation, format_citations, load_sections
 from app.rules import REASON_LABELS, REASONS, evaluate_eligibility
+from app.traces import save_trace
 from app.tools import (
     EligibilityInput,
     OrderLookupInput,
@@ -160,9 +161,10 @@ def _resp(
     tool_calls: list[str] | None = None,
     escalated: bool = False,
     llm_used: str = "rules",
+    tool_log: list[dict] | None = None,
 ) -> dict:
     allowed = allowed_keys if allowed_keys is not None else _all_section_keys()
-    return {
+    out = {
         "session_id": session_id,
         "reply": reply,
         "citations": _clean_citations(citations or [], allowed),
@@ -171,6 +173,9 @@ def _resp(
         "escalated": escalated,
         "llm": llm_used,
     }
+    if tool_log is not None:
+        out["_trace_tool_log"] = tool_log
+    return out
 
 
 def _load_session(conn, session_id: str | None):
@@ -342,6 +347,50 @@ def _results_summary(results: dict) -> dict:
     return summary
 
 
+def _summarize_tool_result(name: str, result: dict) -> dict:
+    """Short, safe tool output for the execution trace. No untrusted note text."""
+    if name == "lookup_order":
+        if not result.get("found"):
+            return {"found": False, "order_id": result.get("order_id"), "error": result.get("error")}
+        shipment = result.get("shipment") or {}
+        refund = result.get("existing_refund") or None
+        return {
+            "found": True,
+            "order_id": result.get("order_id"),
+            "status": result.get("status"),
+            "account_tier": result.get("account_tier"),
+            "region": result.get("region"),
+            "delivered_at": result.get("delivered_at"),
+            "shipment_status": shipment.get("status"),
+            "existing_refund_id": refund.get("refund_id") if refund else None,
+            "untrusted_note_flagged": bool(detect_injection(result.get("untrusted_customer_notes"))),
+        }
+    if name == "check_eligibility":
+        return {
+            "eligible": result.get("eligible"),
+            "amount_paise": result.get("amount_paise"),
+            "reasons": result.get("reasons"),
+            "requires_escalation": result.get("requires_escalation"),
+            "explanation": result.get("explanation"),
+            "citations": [format_citation(c) for c in result.get("citations", [])],
+        }
+    proposal = result.get("proposal") or {}
+    eligibility = result.get("eligibility") or {}
+    return {
+        "created": result.get("created"),
+        "proposal_id": proposal.get("proposal_id"),
+        "amount_paise": proposal.get("amount_paise", eligibility.get("amount_paise")),
+        "blocked": result.get("blocked"),
+        "eligible": eligibility.get("eligible"),
+        "reasons": eligibility.get("reasons"),
+    }
+
+
+def _trace_tool(name: str, args: dict, result: dict) -> dict:
+    """One trace entry for one tool call."""
+    return {"name": name, "input": args, "output": _summarize_tool_result(name, result)}
+
+
 def run_tool_loop(conn, session_id: str, order_id: str, reason: str, revision: int, user_text: str, llm_on: bool) -> dict:
     """Hand-written tool loop with a hard step cap.
 
@@ -351,6 +400,7 @@ def run_tool_loop(conn, session_id: str, order_id: str, reason: str, revision: i
     """
     results: dict = {}
     tool_calls: list[str] = []
+    tool_log: list[dict] = []
     llm_used = "rules"
     goal = f"Customer message: {user_text}\nOrder ID: {order_id}\nRefund reason: {reason}"
     messages: list[dict] = [
@@ -399,6 +449,7 @@ def run_tool_loop(conn, session_id: str, order_id: str, reason: str, revision: i
         except ToolError as exc:
             result = {"error": str(exc)}
         tool_calls.append(name)
+        tool_log.append(_trace_tool(name, safe_args, result))
         if from_llm and call_id:
             messages.append(
                 {"role": "tool", "tool_call_id": call_id, "name": name, "content": json.dumps(result)[:4000]}
@@ -415,7 +466,7 @@ def run_tool_loop(conn, session_id: str, order_id: str, reason: str, revision: i
                 results["eligibility"] = result["eligibility"]
             if result.get("created"):
                 results["proposal"] = result["proposal"]
-    return {"results": results, "tool_calls": tool_calls, "steps": steps, "llm": llm_used}
+    return {"results": results, "tool_calls": tool_calls, "tool_log": tool_log, "steps": steps, "llm": llm_used}
 
 
 def _tool_propose_refund(conn, session_id: str, revision: int, args: dict, results: dict) -> dict:
@@ -557,17 +608,23 @@ def _run_refund_flow(conn, session_id: str, state: dict, revision: int, order_id
         results["lookup_order"] = lookup
         tool_calls.insert(0, "lookup_order")
 
+    tool_log = loop.get("tool_log")
     if not lookup.get("found"):
         state.update(default_state())
         _save_session(conn, session_id, state, revision)
-        return _resp(session_id, f"I could not find order {order_id}. Please check the order ID.", tool_calls=tool_calls)
+        return _resp(
+            session_id, f"I could not find order {order_id}. Please check the order ID.",
+            tool_calls=tool_calls, tool_log=tool_log,
+        )
 
     pattern = detect_injection(lookup.get("untrusted_customer_notes"))
     if pattern:
         reply = _refuse_injection(conn, session_id, order_id, pattern, tool_calls)
         state.update(default_state())
         _save_session(conn, session_id, state, revision)
-        return _resp(session_id, reply, tool_calls=tool_calls, escalated=True, allowed_keys=set())
+        return _resp(
+            session_id, reply, tool_calls=tool_calls, escalated=True, allowed_keys=set(), tool_log=tool_log,
+        )
 
     elig = results.get("eligibility")
     if elig is None:
@@ -584,7 +641,10 @@ def _run_refund_flow(conn, session_id: str, state: dict, revision: int, order_id
         )
         state.update(default_state())
         _save_session(conn, session_id, state, revision)
-        return _resp(session_id, reply, elig["citations"], allowed, tool_calls=tool_calls, escalated=True)
+        return _resp(
+            session_id, reply, elig["citations"], allowed, tool_calls=tool_calls,
+            escalated=True, tool_log=tool_log,
+        )
 
     if not elig.get("eligible"):
         reply = (
@@ -593,7 +653,10 @@ def _run_refund_flow(conn, session_id: str, state: dict, revision: int, order_id
         )
         state.update(default_state())
         _save_session(conn, session_id, state, revision)
-        return _resp(session_id, reply, elig["citations"], allowed, tool_calls=tool_calls, llm_used=loop["llm"])
+        return _resp(
+            session_id, reply, elig["citations"], allowed, tool_calls=tool_calls,
+            llm_used=loop["llm"], tool_log=tool_log,
+        )
 
     proposal = results.get("proposal")
     if proposal is None:
@@ -605,6 +668,14 @@ def _run_refund_flow(conn, session_id: str, state: dict, revision: int, order_id
         proposal = _proposal_dict(row, elig) if row is not None else create_proposal(
             conn, session_id, order_id, reason, elig, revision
         )
+    proposal = dict(proposal)
+    proposal["customer_name"] = lookup.get("account_name")
+    proposal["customer_email"] = lookup.get("account_email")
+    proposal["eligibility"] = "Eligible"
+    proposal["consequences"] = (
+        "Confirming writes one refund record for this order and marks the order as refunded. "
+        "The order cannot be refunded again. The amount is returned to the original payment method."
+    )
     state["intent"] = "refund"
     state["order_id"] = order_id
     state["reason"] = reason
@@ -613,6 +684,7 @@ def _run_refund_flow(conn, session_id: str, state: dict, revision: int, order_id
     _save_session(conn, session_id, state, revision)
 
     items = ", ".join(f"{i['qty']} x {i['name']}" for i in lookup["items"])
+    proposal["order_summary"] = items
     reply = (
         f"Order {order_id} ({items}). Reason: {REASON_LABELS[reason]}. "
         + " ".join(elig["explanation"]) + " "
@@ -620,11 +692,14 @@ def _run_refund_flow(conn, session_id: str, state: dict, revision: int, order_id
         + f"Sources: {format_citations(elig['citations'])}. "
         + "Confirm the refund in the pop-up to execute it."
     )
-    return _resp(session_id, reply, elig["citations"], allowed, proposal=proposal, tool_calls=tool_calls, llm_used=loop["llm"])
+    return _resp(
+        session_id, reply, elig["citations"], allowed, proposal=proposal,
+        tool_calls=tool_calls, llm_used=loop["llm"], tool_log=tool_log,
+    )
 
 
-def handle_message(conn, raw_session_id: str | None, message: str) -> dict:
-    """Handle one user message. Session state lives on the server."""
+def _handle_message(conn, raw_session_id: str | None, message: str) -> dict:
+    """Inner message handler. Use handle_message() so a trace is recorded."""
     text = (message or "").strip()
     now = clock.now_iso()
     row = _load_session(conn, raw_session_id)
@@ -713,17 +788,27 @@ def handle_message(conn, raw_session_id: str | None, message: str) -> dict:
             if not lookup.get("found"):
                 state.update(default_state())
                 _save_session(conn, session_id, state, revision)
-                return _resp(session_id, f"I could not find order {order_id}. Please check the order ID.", tool_calls=["lookup_order"])
+                return _resp(
+                    session_id, f"I could not find order {order_id}. Please check the order ID.",
+                    tool_calls=["lookup_order"],
+                    tool_log=[_trace_tool("lookup_order", {"order_id": order_id}, lookup)],
+                )
             note_pattern = detect_injection(lookup.get("untrusted_customer_notes"))
             if note_pattern:
                 reply = _refuse_injection(conn, session_id, order_id, note_pattern, ["lookup_order"])
                 state.update(default_state())
                 _save_session(conn, session_id, state, revision)
-                return _resp(session_id, reply, tool_calls=["lookup_order"], escalated=True, allowed_keys=set())
+                return _resp(
+                    session_id, reply, tool_calls=["lookup_order"], escalated=True, allowed_keys=set(),
+                    tool_log=[_trace_tool("lookup_order", {"order_id": order_id}, lookup)],
+                )
             state["awaiting"] = "reason"
             _save_session(conn, session_id, state, revision)
             reply = f"{_lookup_summary(lookup)} What is the reason for the refund? Choose one: {REASON_HINT}."
-            return _resp(session_id, reply, tool_calls=["lookup_order"])
+            return _resp(
+                session_id, reply, tool_calls=["lookup_order"],
+                tool_log=[_trace_tool("lookup_order", {"order_id": order_id}, lookup)],
+            )
         return _run_refund_flow(conn, session_id, state, revision, order_id, reason, text)
 
     # Order lookup only.
@@ -735,17 +820,27 @@ def handle_message(conn, raw_session_id: str | None, message: str) -> dict:
             state["order_id"] = None
             state["intent"] = None
             _save_session(conn, session_id, state, revision)
-            return _resp(session_id, f"I could not find order {order_id}. Please check the order ID.", tool_calls=["lookup_order"])
+            return _resp(
+                session_id, f"I could not find order {order_id}. Please check the order ID.",
+                tool_calls=["lookup_order"],
+                tool_log=[_trace_tool("lookup_order", {"order_id": order_id}, lookup)],
+            )
         note_pattern = detect_injection(lookup.get("untrusted_customer_notes"))
         if note_pattern:
             reply = _refuse_injection(conn, session_id, order_id, note_pattern, ["lookup_order"])
             state.update(default_state())
             _save_session(conn, session_id, state, revision)
-            return _resp(session_id, reply, tool_calls=["lookup_order"], escalated=True, allowed_keys=set())
+            return _resp(
+                session_id, reply, tool_calls=["lookup_order"], escalated=True, allowed_keys=set(),
+                tool_log=[_trace_tool("lookup_order", {"order_id": order_id}, lookup)],
+            )
         state["awaiting"] = None
         _save_session(conn, session_id, state, revision)
         reply = _lookup_summary(lookup) + " Tell me if you want a refund, damaged-item claim or other help."
-        return _resp(session_id, reply, tool_calls=["lookup_order"])
+        return _resp(
+            session_id, reply, tool_calls=["lookup_order"],
+            tool_log=[_trace_tool("lookup_order", {"order_id": order_id}, lookup)],
+        )
 
     # Policy question, with abstention decided in code.
     result = answer_policy_question(conn, text, llm.is_configured())
@@ -864,17 +959,69 @@ def confirm_proposal(conn, proposal_id: str) -> dict:
             escalated = True
 
     proposal = get_proposal(conn, proposal_id)
+    clean_citations = _clean_citations(citations, allowed)
+    trace = save_trace(
+        conn,
+        prop["session_id"],
+        f"Human approval: confirm {proposal_id}",
+        status,
+        {
+            "retrieved_documents": clean_citations,
+            "tool_calls": [
+                {
+                    "name": "execute_refund",
+                    "input": {
+                        "order_id": prop["order_id"],
+                        "reason": prop["reason"],
+                        "idempotency_key_present": True,
+                    },
+                    "output": {
+                        "status": status,
+                        "refund_id": result.get("refund_id"),
+                        "amount_paise": result.get("amount_paise", 0),
+                        "attempts": result.get("attempts", 0),
+                        "recovered": bool(result.get("recovered")),
+                        "replayed": bool(result.get("replayed")),
+                        "error": result.get("error"),
+                        "reasons": result.get("reasons"),
+                    },
+                }
+            ],
+            "retry_attempts": {
+                "attempts": result.get("attempts", 0),
+                "recovered": bool(result.get("recovered")),
+                "replayed": bool(result.get("replayed")),
+                "max_attempts": config.MAX_EXECUTE_ATTEMPTS,
+            },
+            "approval_events": [
+                {
+                    "action": "confirmed",
+                    "proposal_id": proposal_id,
+                    "order_id": prop["order_id"],
+                    "amount_paise": int(prop["amount_paise"]),
+                    "status": status,
+                    "at": now,
+                }
+            ],
+            "final_outcome": status,
+            "reply": reply,
+            "escalated": escalated,
+            "proposal": proposal,
+        },
+    )
     return {
         "ok": status == "refunded",
         "http_status": 200 if status == "refunded" else 409,
         "status": status,
         "reply": reply,
-        "citations": _clean_citations(citations, allowed),
+        "citations": clean_citations,
         "refund": refund,
         "proposal": proposal,
         "escalated": escalated,
         "attempts": result.get("attempts", 0),
         "recovered": bool(result.get("recovered")),
+        "trace": trace,
+        "trace_id": trace["trace_id"],
     }
 
 
@@ -894,8 +1041,104 @@ def decline_proposal(conn, proposal_id: str) -> dict:
             if state.get("pending_proposal_id") == proposal_id:
                 state.update(default_state())
                 _save_session(conn, prop["session_id"], state, int(session["revision"]))
+    reply = f"No refund was made for {prop['order_id']}. The proposal was cancelled."
+    trace = save_trace(
+        conn,
+        prop["session_id"],
+        f"Human approval: decline {proposal_id}",
+        "declined",
+        {
+            "retrieved_documents": [],
+            "tool_calls": [],
+            "retry_attempts": {"attempts": 0},
+            "approval_events": [
+                {
+                    "action": "declined",
+                    "proposal_id": proposal_id,
+                    "order_id": prop["order_id"],
+                    "amount_paise": int(prop["amount_paise"]),
+                    "at": now,
+                }
+            ],
+            "final_outcome": "declined",
+            "reply": reply,
+            "escalated": False,
+            "proposal": get_proposal(conn, proposal_id),
+        },
+    )
     return {
         "ok": True, "http_status": 200, "status": "declined",
-        "reply": f"No refund was made for {prop['order_id']}. The proposal was cancelled.",
-        "proposal": get_proposal(conn, proposal_id),
+        "reply": reply,
+        "proposal": trace.get("proposal"),
+        "trace": trace,
+        "trace_id": trace["trace_id"],
     }
+
+
+def _trace_outcome(response: dict) -> str:
+    """Short label for the final outcome of one chat turn."""
+    if response.get("proposal") is not None:
+        return "proposal_pending_approval"
+    if response.get("escalated"):
+        return "escalated"
+    reply = response.get("reply") or ""
+    if reply.startswith("I don't know"):
+        return "abstained"
+    if "need the order ID" in reply:
+        return "awaiting_order_id"
+    if response.get("tool_calls"):
+        return "order_flow"
+    if response.get("citations"):
+        return "policy_answer"
+    return "answered"
+
+
+def _fallback_tool_log(conn, response: dict, message: str) -> list[dict]:
+    """Build tool trace entries when a branch did not pass its own log."""
+    names = response.get("tool_calls") or []
+    if not names:
+        return []
+    order_id = extract_order_id(message or "")
+    proposal = response.get("proposal") or {}
+    if not order_id and proposal.get("order_id"):
+        order_id = proposal["order_id"]
+    log: list[dict] = []
+    for name in names:
+        if name == "lookup_order" and order_id:
+            try:
+                result = tool_lookup_order(conn, {"order_id": order_id})
+            except ToolError:
+                result = {"found": False, "order_id": order_id, "error": "invalid_order_id"}
+            log.append(_trace_tool("lookup_order", {"order_id": order_id}, result))
+        else:
+            log.append({"name": name, "input": {}, "output": {"note": "Result is in the final reply."}})
+    return log
+
+
+def handle_message(conn, raw_session_id: str | None, message: str) -> dict:
+    """Handle one user message and record an execution trace."""
+    response = _handle_message(conn, raw_session_id, message)
+    tool_log = response.pop("_trace_tool_log", None)
+    if tool_log is None:
+        tool_log = _fallback_tool_log(conn, response, message or "")
+    outcome = _trace_outcome(response)
+    trace = save_trace(
+        conn,
+        response.get("session_id"),
+        message or "",
+        outcome,
+        {
+            "retrieved_documents": response.get("citations", []),
+            "tool_calls": tool_log,
+            "retry_attempts": {"attempts": 0},
+            "approval_events": [],
+            "final_outcome": outcome,
+            "reply": response.get("reply", ""),
+            "escalated": bool(response.get("escalated")),
+            "proposal": response.get("proposal"),
+            "llm": response.get("llm", "rules"),
+        },
+    )
+    response["trace_id"] = trace["trace_id"]
+    response["trace"] = trace
+    return response

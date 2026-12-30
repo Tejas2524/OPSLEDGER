@@ -1,5 +1,8 @@
 # Cancellation Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. When an order can be cancelled
 An order can be cancelled while its status is placed, before dispatch. Once the order is shipped or delivered, only a return or refund request can be raised.
 

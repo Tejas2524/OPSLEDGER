@@ -1,5 +1,8 @@
 # Refund Policy
 
+Version: 1.0
+Effective date: 2026-01-01
+
 ## 1. Scope
 This policy covers refund requests for delivered orders. Every refund request is checked against this policy, the other policy documents, and the Policy Precedence document.
 

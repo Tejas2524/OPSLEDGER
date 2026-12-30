@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T08:21:29Z",
+  "generated_at": "2026-12-30T10:33:43Z",
   "planner": "deterministic",
   "total": 15,
   "passed": 15,
@@ -60,7 +60,7 @@
       "group": "Multi-step tools, memory and maths",
       "title": "Missing order ID supplied later, damaged refund",
       "passed": true,
-      "actual": "amount=187800, tool_calls=['lookup_order', 'check_eligibility', 'propose_refund'], refund_id=RF-8DE2C3F9",
+      "actual": "amount=187800, tool_calls=['lookup_order', 'check_eligibility', 'propose_refund'], refund_id=RF-D7206574",
       "error": ""
     },
     {

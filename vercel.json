@@ -3,7 +3,7 @@
   "framework": "fastapi",
   "functions": {
     "app/main.py": {
-      "includeFiles": "{app/static/**,policies/**}"
+      "includeFiles": "{app/static/**,policies/**,evals/results/**}"
     }
   }
 }
