@@ -4,14 +4,14 @@
 
 ## Next step
 
-Import https://github.com/Tejas2524/OPSLEDGER in Vercel (it reads `vercel.json`), add `GEMINI_API_KEY` and `GROQ_API_KEY` if available, deploy, and put the live URL in README section 2.
+Live at https://opsledger-rosy.vercel.app/. Author next: (optional) add `GEMINI_API_KEY` / `GROQ_API_KEY` in Vercel Environment Variables and redeploy, write the README post-mortem, and do the final private-window check.
 
 ## Checklist
 
 | Requirement | State |
 |---|---|
 | Repo named `OPSLEDGER`, handover files, skeleton | done (public repo https://github.com/Tejas2524/OPSLEDGER, `main` pushed) |
-| Live deployment | todo (needs Vercel or Render account + API keys from the author; `vercel.json` + `api/index.py` and `render.yaml` ready) |
+| Live deployment | done (https://opsledger-rosy.vercel.app/ on Vercel, commit `3eb2d10`; smoke check passed; demo data reset to 31 orders / 2 refunds) |
 | 25+ realistic orders, accounts, shipments, past refunds, paise | done (31 orders, 22 accounts, 2 seeded refunds; pytest `test_health_and_state`, `test_seed_is_idempotent`) |
 | 3 strictly typed tools, reject unknown fields | done (pytest `test_tools.py`, 12 tests) |
 | Precedence written in policy doc and in code | done (`policies/precedence.md`, `RANK`; pytest `test_precedence_matches_policy_document`) |
@@ -31,8 +31,8 @@ Import https://github.com/Tejas2524/OPSLEDGER in Vercel (it reads `vercel.json`)
 | Live app: one page, presets, chaos toggle, pop-up, read-only tables, phone layout | done (viewed locally in a browser: presets, confirm pop-up, refund tables and phone layout at 390 px; Chaos 503 preset completed on attempt 3; no console errors) |
 | Reset demo data button with its own confirmation | done (pytest `test_reset_demo_data`; UI modal in `index.html`/`app.js`) |
 | LLM path (`app/llm.py`, agent tool loop) | done for protocol mechanics (pytest `tests/test_llm.py`, 10 tests against a local stand-in API; found and fixed a `tool_call_id` bug). Live Gemini/Groq not called and console model names not checked — see Known bugs. |
-| Post-deploy smoke script (`scripts/smoke.py`) | done (ran against a local server; repeat run skipped the refunded order; missing URL exits 2; dead URL exits 1. Not yet run against a live host.) |
-| Vercel support (`vercel.json`, `api/index.py`, `/tmp` database path) | done (entry point answered `/`, `/api/health`, `/static/app.js` and `/api/state` (31 orders) through `TestClient`; not yet deployed on Vercel) |
+| Post-deploy smoke script (`scripts/smoke.py`) | done (passed against the live URL: all 7 steps OK, exit 0) |
+| Vercel support (`vercel.json`, `/tmp` database path) | done (live; Vercel built-in FastAPI routing for `app/main.py`; `vercel.json` includes `app/static/**` and `policies/**`; `VERCEL` import-time seed in `app/main.py`) |
 | README (11 sections, pass-rate table, empty post-mortem placeholder) | done (earlier draft post-mortem replaced by a marked empty section for the author) |
 | CONTEXT.md, PROGRESS.md | done |
 | `.env.example`, pinned requirements, no secrets | done |
@@ -40,17 +40,16 @@ Import https://github.com/Tejas2524/OPSLEDGER in Vercel (it reads `vercel.json`)
 
 ## Known bugs and blockers
 
-- **No live deployment yet.** The Vercel CLI is installed but logged out, and no Vercel or Render account access is available here. `vercel.json` + `api/index.py` and `render.yaml` are ready. The live link is the one missing must-have.
 - **Post-mortem section is empty on purpose.** The brief requires the author to write it. An earlier draft in README was removed per the master prompt rule.
 - **LLM path not tested against a live provider, and model names not checked in the consoles.** No `GEMINI_API_KEY` or `GROQ_API_KEY` is set. The defaults stay as given in the plan: `gemini-3.5-flash-lite` and `llama-3.3-70b-versatile`.
 - **Vercel database is per instance.** On Vercel, SQLite lives in `/tmp/opsledger.db`; each serverless instance keeps its own copy and can lose it on recycle. Use Render if one shared demo database is needed.
 
 ## Things waiting on the author
 
-1. Vercel: sign in, **Add New... > Project**, pick `Tejas2524/OPSLEDGER` -> Deploy -> add `GEMINI_API_KEY` and `GROQ_API_KEY` in Environment Variables -> redeploy -> copy the URL into the Live link section of README and commit. (Render Blueprint stays as an alternative with one shared database.)
+1. (Optional) In Vercel: **Settings > Environment Variables**, add `GEMINI_API_KEY` and `GROQ_API_KEY`, then redeploy. The app works without them using the rules planner (`llm_configured: false`).
 2. Confirm model names in the Gemini and Groq consoles (`gemini-3.5-flash-lite`, `llama-3.3-70b-versatile`).
 3. Write the post-mortem in README (section marked `TO BE WRITTEN BY THE AUTHOR`).
-4. Final private-window check on the live link.
+4. Final private-window check on the live link (https://opsledger-rosy.vercel.app/).
 
 ## Eval failure log
 
@@ -61,6 +60,15 @@ Import https://github.com/Tejas2524/OPSLEDGER in Vercel (it reads `vercel.json`)
 Notes from the first build (fixed before the first eval run, not eval failures): the addendum effective date format in the policy file did not match the parser, so electronics window was 30 instead of 15; `RANK` gave each category policy a different number instead of sharing rank 6; `"the shipment was cancelled"` parsed as `cancellation` instead of `not_delivered`; the abstention coverage threshold needed to be 0.7 to abstain on "automobiles". Tests were corrected to match the policy documents, not the other way round.
 
 ## Session log (newest first)
+
+### 30 December 2026 — live deploy on Vercel
+
+- Author imported `Tejas2524/OPSLEDGER` in Vercel. First live check: `/`, `/api/health`, `/api/state`, `/docs` all returned FastAPI 404; `/static/app.js` was served from the CDN.
+- Cause: `vercel.json` rewrote every path to `/api/index`, which replaced Vercel's own FastAPI route and sent traffic to the wrong function path. Vercel's built-in FastAPI support already serves `app/main.py` for every path.
+- Fix (commit `3eb2d10`): removed the rewrites and `api/index.py`; `vercel.json` now sets `"framework": "fastapi"` and includes `app/static/**` and `policies/**` in the `app/main.py` function. `app/main.py` seeds at import time when `VERCEL` is set, in case the lifespan hook is skipped.
+- Local check: `pytest -q` 76 passed; with `VERCEL=1`, `/` 200, `/api/health` 200, `/api/state` 200 (31 orders, 2 refunds), `/static/app.js` 200.
+- Live check after auto-deploy from the push: `/`, `/api/state`, `/static/app.js` 200; `scripts/smoke.py https://opsledger-rosy.vercel.app --wait 90` PASS (all steps OK, exit 0). Then `POST /api/reset` (200) put the live demo back to 31 orders / 2 refunds.
+- README and CONTEXT updated with the live link and the Vercel routing notes.
 
 ### 30 December 2026 — GitHub push and browser check
 

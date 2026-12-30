@@ -108,8 +108,7 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 | `app/static/index.html` | single page: chat, presets, tables, two modals |
 | `app/static/style.css` | minimal plain styles, phone layout |
 | `app/static/app.js` | chat calls, approval pop-up, tables, chaos toggle, reset |
-| `api/index.py` | Vercel entry point; creates tables and seeds on cold start |
-| `vercel.json` | Vercel rewrites to `api/index.py`, includes static files and policies |
+| `vercel.json` | Vercel config: `framework` = `fastapi`, includes `app/static/**` and `policies/**` in the function |
 | `policies/*.md` | 12 policy documents (11 policies + precedence) |
 | `tests/*.py` | 76 pytest tests, including `test_llm.py` (LLM client and tool loop against a local stand-in API) |
 | `evals/cases.py` | 15 eval cases, 3 per group |
@@ -118,7 +117,7 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 | `requirements.txt` | pinned dependencies |
 | `.env.example` | env variable names only |
 | `render.yaml` | Render Blueprint for one free service |
-| `vercel.json`, `api/index.py` | Vercel config and entry point |
+| `vercel.json` | Vercel config |
 
 ## 5. Database schema
 
@@ -228,4 +227,4 @@ Deploy on Render: GitHub public repo -> Render Blueprint (`render.yaml`) -> set 
 - **Reset demo data wipes every table and re-seeds.** Evaluators share one database, so this button exists with its own confirmation modal.
 - **Valid tool transcript for OpenAI-compatible providers.** Tool result messages carry `tool_call_id` and `name` matching the assistant tool call. After a deterministic-planner step, the next LLM call starts from a fresh transcript with a short tool-result summary, because a tool message without a matching assistant tool call is rejected with HTTP 400. Found by `tests/test_llm.py` against a local stand-in API.
 - **`docs/brief/` not present in this folder.** The brief PDFs were not in the workspace at build time. This file copies sections 3 and 5 of the master prompt instead.
-- **Vercel serverless entry point.** `api/index.py` exposes the same FastAPI app. `vercel.json` rewrites every path to it and includes `app/static/**` and `policies/**`. On Vercel the filesystem is read-only except `/tmp`, so `config.database_path()` returns `/tmp/opsledger.db` when `VERCEL=1`; each instance has its own demo database. `api/index.py` also seeds at import time because serverless instances may skip the lifespan hook. Render stays supported (`render.yaml`).
+- **Vercel uses native FastAPI routing.** Vercel detects FastAPI from `requirements.txt` and serves `app/main.py` for every path. `vercel.json` sets `"framework": "fastapi"` and includes `app/static/**` and `policies/**` in the function. Do not add rewrites to `/api/...`: they replace the FastAPI default route and every path returns 404 (seen on the first deploy; fixed in commit `3eb2d10`). On Vercel the filesystem is read-only except `/tmp`, so `config.database_path()` returns `/tmp/opsledger.db` when `VERCEL=1`; each instance has its own demo database. `app/main.py` also seeds at import time when `VERCEL` is set, because serverless instances may skip the lifespan hook. Render stays supported (`render.yaml`).

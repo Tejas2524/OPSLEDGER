@@ -4,7 +4,9 @@ OpsLedger is a small order-support desk for a fictional online shop. A customer 
 
 ## Live link
 
-Not deployed yet. The public repo is https://github.com/Tejas2524/OPSLEDGER. Two deploy files are ready: `vercel.json` with `api/index.py` for Vercel, and `render.yaml` for Render. See [Deploy on Vercel](#deploy-on-vercel) or [Deploy on Render](#deploy-on-render), then put the URL here.
+Live demo: **https://opsledger-rosy.vercel.app/**
+
+The public repo is https://github.com/Tejas2524/OPSLEDGER. Vercel uses its built-in FastAPI support: `vercel.json` sets `framework` to `fastapi` and includes `app/static/**` and `policies/**` in the function. `render.yaml` is an alternative for Render with one shared database. See [Deploy on Vercel](#deploy-on-vercel) or [Deploy on Render](#deploy-on-render).
 
 ## Try it in 2 minutes
 
@@ -69,7 +71,7 @@ Key points:
 - **Hand-written tool loop**: a short `while` loop with a step cap. No agent framework to hide the logic.
 - **LLM**: Gemini Flash-Lite free tier through its OpenAI-compatible endpoint, with Groq as fallback. The model helps with wording and tool choice only. If no key is set or both providers fail, a built-in deterministic planner does the same steps and the reply says so, so rules and data safety never depend on the model.
 - **Frontend**: one HTML file, one CSS file, one JavaScript file, served by FastAPI. No build step.
-- **Hosting**: Render (`render.yaml`) or Vercel (`vercel.json` + `api/index.py`). On Vercel, SQLite lives in `/tmp` and each serverless instance keeps its own copy.
+- **Hosting**: Vercel (built-in FastAPI support, `vercel.json`) or Render (`render.yaml`). On Vercel, SQLite lives in `/tmp` and each serverless instance keeps its own copy.
 
 Free-tier notes:
 
@@ -110,9 +112,9 @@ Check the model names in the provider consoles before you deploy. They are set i
 ### Deploy on Vercel
 
 1. Use the public repo https://github.com/Tejas2524/OPSLEDGER.
-2. In Vercel: **Add New...** then **Project**, pick the `OPSLEDGER` repo, and click **Deploy**. Vercel reads `vercel.json` and sends every path to `api/index.py`.
+2. In Vercel: **Add New...** then **Project**, pick the `OPSLEDGER` repo, and click **Deploy**. Vercel detects FastAPI from `requirements.txt` and serves `app/main.py` for every path. `vercel.json` sets that framework and includes `app/static/**` and `policies/**` in the function. Do not add rewrites to `/api/...`; they replace the FastAPI default route and make every path return 404.
 3. In the project: **Settings** then **Environment Variables**. Add `GEMINI_API_KEY` (and `GROQ_API_KEY` if you have one). They are optional; the app works without them. Redeploy after adding them.
-4. Open the `vercel.app` URL in a private window. Put it at the top of this README. Run `python scripts/smoke.py https://your-app.vercel.app --wait 90`.
+4. Open the `vercel.app` URL in a private window. Run `python scripts/smoke.py https://your-app.vercel.app --wait 90`.
 5. Note: Vercel serverless files are read-only except `/tmp`, so the app keeps SQLite at `/tmp/opsledger.db` and seeds it on cold start. Each serverless instance has its own copy, and data can reset when an instance recycles. This is fine for a demo; use Render for one shared database across all visitors.
 
 ### Deploy on Render
@@ -144,6 +146,8 @@ What it does:
 6. Re-reads `GET /api/state` and checks that exactly one new refund row exists.
 
 It prints one line per step with `OK`, `SKIP` or `FAIL`, then `PASS`. Exit code 0 means all checks passed; 1 means a check failed; 2 means the URL was missing.
+
+Last run against the live URL (30 December 2026): **PASS**. All seven steps were `OK` (proposal for `ORD-1019`, one new refund row, second confirm got HTTP 409). Then **Reset demo data** was called once through the API, so the live demo starts again with 2 seeded refunds.
 
 The script writes one real refund to the target database. Run it on a demo deployment or click **Reset demo data** before and after. A second run works too: it skips orders that already have a refund and uses the next eligible one.
 
@@ -205,13 +209,11 @@ evals/
   cases.py          15 eval cases
   run_evals.py      eval runner
   results/latest.json
-api/
-  index.py          Vercel entry point: exposes the FastAPI app
 scripts/
   smoke.py          post-deploy check against a URL (health, chat, confirm, state)
 requirements.txt    pinned dependencies
 .env.example        environment variable names (no keys)
-vercel.json         Vercel rewrites and included files
+vercel.json         Vercel config: FastAPI framework, included files
 render.yaml         Render Blueprint
 CONTEXT.md          stable design notes for handover
 PROGRESS.md         live checklist and session log
