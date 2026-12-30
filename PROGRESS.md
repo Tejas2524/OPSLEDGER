@@ -14,6 +14,7 @@ Pushed the monochrome UI redesign and copy fixes. Author next: rename the Vercel
 - Local browser check: presets fit in one row; Chaos Mode on shows an amber hairline on the top bar and a soft amber toggle; approval modal is a calm sheet; all views load; phone width 390 has no horizontal overflow (`scrollWidth` 390).
 - `pytest -q`: 79 passed. `node --check app/static/app.js`: OK. Evals unchanged at 15/15 (`evals/results/latest.json`, 2026-12-30T10:33:43Z; backend untouched).
 - Regenerated all nine screenshots from a real local run, then reset local demo data to 31 orders / 2 refunds.
+- Pushed commit `c52b1ad`; Vercel served the new page and CSS; live smoke PASS (proposal `PR-B02FB56D`, refund `RF-49B72493` for `ORD-1019`, double confirm HTTP 409, one new row); live demo reset to 31 orders / 2 refunds and Chaos Mode off. Live UI was checked by HTTP only, not viewed in a browser.
 
 ## Checklist
 
