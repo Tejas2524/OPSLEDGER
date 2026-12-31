@@ -211,14 +211,28 @@ function setView(view, updateHash = true) {
 /* Overview                                                            */
 /* ------------------------------------------------------------------ */
 
-function renderBarChart(container, items, mixGreen) {
+const BAR_COLORS = {
+  delivered: "bar-emerald",
+  shipped: "bar-blue",
+  placed: "bar-violet",
+  cancelled: "bar-rose",
+  refunded: "bar-magenta",
+  "arrived damaged": "bar-amber",
+  "defective item": "bar-teal",
+};
+
+function barClass(label) {
+  return BAR_COLORS[String(label || "").toLowerCase()] || "bar-indigo";
+}
+
+function renderBarChart(container, items) {
   container.textContent = "";
   if (!items.length) {
     container.innerHTML = '<p class="empty">No data yet. Confirmed refunds and orders appear here.</p>';
     return;
   }
   const max = Math.max(...items.map((item) => Number(item.value) || 0), 1);
-  items.forEach((item, index) => {
+  items.forEach((item) => {
     const row = document.createElement("div");
     row.className = "chart-row";
     const label = document.createElement("span");
@@ -228,7 +242,7 @@ function renderBarChart(container, items, mixGreen) {
     const track = document.createElement("div");
     track.className = "chart-track";
     const bar = document.createElement("div");
-    bar.className = "chart-bar" + (mixGreen && index % 2 === 1 ? " green" : mixGreen && index % 2 === 0 ? " amber" : "");
+    bar.className = "chart-bar " + barClass(item.label);
     bar.style.width = Math.max(3, Math.round((Number(item.value) / max) * 100)) + "%";
     track.appendChild(bar);
     const value = document.createElement("span");
@@ -239,19 +253,29 @@ function renderBarChart(container, items, mixGreen) {
   });
 }
 
+function activityBadge(event) {
+  const title = String(event.title || "").toLowerCase();
+  if (event.kind === "refund") return { text: "Recorded", cls: "act-recorded" };
+  if (event.kind === "escalation") return { text: "Escalated", cls: "act-declined" };
+  if (title.includes("declined") || title.includes("cancelled") || title.includes("canceled")) {
+    return { text: "Declined", cls: "act-declined" };
+  }
+  return { text: "Pending", cls: "act-pending" };
+}
+
 function renderOverview(data) {
   state.overview = data;
   $("ov-orders").textContent = data.total_orders;
   $("ov-orders-note").textContent = `${data.orders_by_status.length} status groups · live database`;
   $("ov-refunds").textContent = data.total_refunds;
   $("ov-refunds-note").textContent = `${data.refunded_total_label} refunded in total`;
+  if ($("ov-refunds-pill")) $("ov-refunds-pill").textContent = "+" + data.refunded_total_label;
   $("ov-pending").textContent = data.pending_approvals;
   $("ov-escalations").textContent = data.escalations;
 
   renderBarChart(
     $("ov-order-chart"),
-    data.orders_by_status.map((row) => ({ label: labelize(row.status), value: row.count, valueText: String(row.count) })),
-    false
+    data.orders_by_status.map((row) => ({ label: labelize(row.status), value: row.count, valueText: String(row.count) }))
   );
   renderBarChart(
     $("ov-reason-chart"),
@@ -259,8 +283,7 @@ function renderOverview(data) {
       label: row.label,
       value: row.count,
       valueText: `${row.count} · ${row.amount_label}`,
-    })),
-    true
+    }))
   );
 
   const activity = $("ov-activity");
@@ -287,7 +310,14 @@ function renderOverview(data) {
     const time = document.createElement("span");
     time.className = "activity-time";
     time.textContent = formatDateTime(event.at);
-    item.append(dot, content, time);
+    const act = activityBadge(event);
+    const statusTag = document.createElement("span");
+    statusTag.className = "act-badge " + act.cls;
+    statusTag.textContent = act.text;
+    const metaWrap = document.createElement("div");
+    metaWrap.className = "activity-meta";
+    metaWrap.append(statusTag, time);
+    item.append(dot, content, metaWrap);
     list.appendChild(item);
   });
   activity.appendChild(list);

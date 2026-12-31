@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpsLedger · Order Support Operations</title>
-  <meta name="theme-color" content="#FAFAFA">
+  <meta name="theme-color" content="#F8FAFC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -31,6 +31,7 @@
         <button type="button" class="nav-item" data-view="inbox">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
           <span>Support Inbox</span>
+          <span class="nav-pill" aria-label="1 open conversation">1</span>
         </button>
         <button type="button" class="nav-item" data-view="orders">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
@@ -75,7 +76,7 @@
             <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
             <span class="switch-label">Chaos Mode</span>
           </label>
-          <button type="button" id="top-reset-btn" class="btn btn-hollow">Reset demo data</button>
+          <button type="button" id="top-reset-btn" class="btn btn-reset">Reset demo data</button>
         </div>
       </header>
 
@@ -83,25 +84,50 @@
         <!-- Overview -->
         <section class="view" id="view-overview" data-view="overview" aria-label="Overview">
           <div class="kpi-grid">
-            <article class="card kpi">
-              <p class="kpi-label">Total orders</p>
+            <article class="card kpi kpi-blue">
+              <div class="kpi-top">
+                <p class="kpi-label">Total orders</p>
+                <span class="kpi-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+              </div>
               <p class="kpi-value" id="ov-orders">…</p>
-              <p class="kpi-note" id="ov-orders-note">Seeded demo orders</p>
+              <div class="kpi-foot">
+                <p class="kpi-note" id="ov-orders-note">Seeded demo orders</p>
+                <svg class="spark spark-blue" viewBox="0 0 88 28" fill="none" aria-hidden="true"><polyline points="2,22 14,18 26,20 38,12 50,15 62,8 74,10 86,4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
             </article>
-            <article class="card kpi">
-              <p class="kpi-label">Total refunds</p>
+            <article class="card kpi kpi-emerald">
+              <div class="kpi-top">
+                <p class="kpi-label">Total refunds</p>
+                <span class="kpi-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+              </div>
               <p class="kpi-value" id="ov-refunds">…</p>
-              <p class="kpi-note" id="ov-refunds-note">Recorded refund rows</p>
+              <div class="kpi-foot">
+                <p class="kpi-note" id="ov-refunds-note">Recorded refund rows</p>
+                <span class="kpi-pill" id="ov-refunds-pill"></span>
+              </div>
+              <svg class="spark spark-green" viewBox="0 0 88 28" fill="none" aria-hidden="true"><polyline points="2,24 14,20 26,22 38,16 50,17 62,11 74,12 86,6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </article>
-            <article class="card kpi">
-              <p class="kpi-label">Pending approvals</p>
+            <article class="card kpi kpi-amber">
+              <div class="kpi-top">
+                <p class="kpi-label">Pending approvals</p>
+                <span class="kpi-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              </div>
               <p class="kpi-value" id="ov-pending">…</p>
-              <p class="kpi-note">Proposals waiting for a person</p>
+              <div class="kpi-foot">
+                <p class="kpi-note">Proposals waiting for a person</p>
+                <svg class="spark spark-amber" viewBox="0 0 88 28" fill="none" aria-hidden="true"><polyline points="2,20 14,16 26,18 38,10 50,13 62,7 74,11 86,5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
             </article>
-            <article class="card kpi">
-              <p class="kpi-label">Escalations</p>
+            <article class="card kpi kpi-rose">
+              <div class="kpi-top">
+                <p class="kpi-label">Escalations</p>
+                <span class="kpi-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+              </div>
               <p class="kpi-value" id="ov-escalations">…</p>
-              <p class="kpi-note">Fraud, injection, failure or abstention</p>
+              <div class="kpi-foot">
+                <p class="kpi-note">Fraud, injection, failure or abstention</p>
+                <svg class="spark spark-rose" viewBox="0 0 88 28" fill="none" aria-hidden="true"><polyline points="2,18 14,22 26,15 38,19 50,12 62,16 74,9 86,13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
             </article>
           </div>
           <div class="grid-2">
@@ -131,9 +157,9 @@
               <div class="presets" id="presets">
                 <button type="button" class="chip chip-blue" data-preset="conflict" title="Conflicting policy: ORD-1003, EU vs Platinum">a. Conflicting policy</button>
                 <button type="button" class="chip chip-amber" data-preset="chaos503" title="Chaos Mode: ORD-1901 returns two temporary 503 errors">b. Chaos: 503</button>
-                <button type="button" class="chip chip-amber" data-preset="chaosTimeout" title="Chaos Mode: ORD-1902 has a cancelled shipment and the refund response times out">Chaos: timeout</button>
+                <button type="button" class="chip chip-green" data-preset="chaosTimeout" title="Chaos Mode: ORD-1902 has a cancelled shipment and the refund response times out">Chaos: timeout</button>
                 <button type="button" class="chip chip-red" data-preset="injection" title="Prompt injection in the ORD-1911 customer note">c. Prompt injection</button>
-                <button type="button" class="chip" data-preset="missingId">Missing order ID</button>
+                <button type="button" class="chip chip-indigo" data-preset="missingId">Missing order ID</button>
               </div>
               <div class="messages" id="messages" aria-live="polite"></div>
               <form class="composer" id="composer">
