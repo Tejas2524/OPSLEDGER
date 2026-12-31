@@ -70,7 +70,7 @@
 | Mobile layout (390x844) | Local browser viewport | `scrollWidth` 375 <= viewport 390, no horizontal overflow; menu button visible; sidebar slides in |
 | Browser console and network | Preview browser logs during the full flow | No console errors; all API calls returned 200 |
 | Screenshot capture | Headless Chrome with system profile | 9 PNG files written to `docs/screenshots/` |
-| Live smoke check | `.venv/Scripts/python scripts/smoke.py https://opsledger-rosy.vercel.app --wait 90` | PASS on the previous deploy; re-run recorded in `PROGRESS.md` after the UI push |
+| Live smoke check | `.venv/Scripts/python scripts/smoke.py https://opsledger-rosy.vercel.app --wait 90` | PASS after commit `f114a69` (31 Dec 2026): proposal `PR-2DA29984` for `ORD-1019`, refund `RF-D26BA80F`, double confirm HTTP 409, one new row; live demo then reset to 31 orders / 2 refunds, Chaos off |
 
 Not run because they do not exist or need the author's keys:
 

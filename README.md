@@ -257,7 +257,7 @@ What it does:
 
 It prints one line per step with `OK`, `SKIP` or `FAIL`, then `PASS`. Exit code 0 means all checks passed; 1 means a check failed; 2 means the URL was missing.
 
-Last run against the live URL after the dashboard deploy (30 December 2026): **PASS**. All seven steps were `OK` (proposal for `ORD-1019`, one new refund row, second confirm got HTTP 409). Live checks also confirmed the new page and CSS were served, `/api/health` returned `llm_configured: false`, and `/api/evals` returned 15/15. Then **Reset demo data** was called through the API, so the live demo starts again with 31 orders, 2 seeded refunds and Chaos Mode off.
+Last run against the live URL after commit `f114a69` (31 December 2026): **PASS**. All steps were `OK` (proposal `PR-2DA29984` for `ORD-1019`, refund `RF-D26BA80F`, second confirm got HTTP 409, one new refund row). Live checks also confirmed the vibrant page and CSS were served, `/api/health` returned `llm_configured: false`, and `/api/evals` showed the 15/15 run from 2026-12-31T02:50:19Z. Then **Reset demo data** was called through the API, so the live demo starts again with 31 orders, 2 seeded refunds and Chaos Mode off.
 
 The script writes one real refund to the target database. Run it on a demo deployment or click **Reset demo data** before and after. A second run works too: it skips orders that already have a refund and uses the next eligible one.
 

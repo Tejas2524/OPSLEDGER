@@ -14,6 +14,8 @@ Pushed the final fixes and the vibrant UI screenshots. Author next: read the REA
 - Regenerated all nine `docs/screenshots/*.png` from a real local run of the vibrant indigo/violet UI: conflict preset, Chaos 503 approval pop-up and confirm (attempt 3), overview after the real Chaos refund, orders, policies, evals, traces, settings and phone inbox at 390 px with no horizontal overflow. Local demo data reset to 31 orders / 2 refunds and Chaos off.
 - `pytest -q`: 79 passed. `evals/run_evals.py`: 15/15, saved 2026-12-31T02:50:19Z. `node --check app/static/app.js`: OK.
 - Updated stale monochrome wording in `README.md`, `CONTEXT.md`, `PROJECT_AUDIT.md`, `IMPLEMENTATION_REPORT.md` and `PROGRESS.md`.
+- Committed and pushed `f114a69`. Vercel auto-deployed. Live checks: `/api/evals` showed the new 15/15 run (2026-12-31T02:50:19Z), root HTML had `kpi-blue`, `nav-pill` and `btn-reset`, CSS had the new gradient classes, `/api/health` returned `llm_configured: false`, and GitHub returned the public repo (HTTP 200, `private: false`).
+- Live smoke PASS against https://opsledger-rosy.vercel.app: proposal `PR-2DA29984` for `ORD-1019`, refund `RF-D26BA80F`, double confirm HTTP 409, one new refund row. Then live demo reset: 31 orders, 2 refunds, Chaos off. Live UI was checked by HTTP, not viewed in a browser after this push; the same build was browser-checked locally.
 
 ### 30 December 2026 — UI redesign, Chaos copy, LLM note, part A–D cross-check
 
@@ -30,7 +32,7 @@ Pushed the final fixes and the vibrant UI screenshots. Author next: read the REA
 | Requirement | State |
 |---|---|
 | Repo named `OPSLEDGER`, handover files, skeleton | done (public repo https://github.com/Tejas2524/OPSLEDGER) |
-| Live deployment | done (https://opsledger-rosy.vercel.app/ on Vercel; commit `41e18d0` deployed; `/api/policies` 12 docs / 46 sections / 3 conflicts, `/api/evals` available 15/15, `/api/overview` 31 orders / 2 refunds; smoke PASS; live demo reset to 31 orders / 2 refunds) |
+| Live deployment | done (https://opsledger-rosy.vercel.app/ on Vercel; commit `f114a69` deployed; `/api/policies` 12 docs / 46 sections / 3 conflicts, `/api/evals` 15/15 run 2026-12-31T02:50:19Z, `/api/overview` 31 orders / 2 refunds; smoke PASS; live demo reset to 31 orders / 2 refunds, Chaos off) |
 | 25+ realistic orders, accounts, shipments, past refunds, paise | done (31 orders, 22 accounts, 2 seeded refunds; pytest `test_health_and_state`, `test_seed_is_idempotent`) |
 | 3 strictly typed tools, reject unknown fields | done; inputs and outputs validated with Pydantic (`tests/test_tools.py`) |
 | Precedence written in policy doc and in code | done (`policies/precedence.md`, `RANK`; pytest `test_precedence_matches_policy_document`) |
