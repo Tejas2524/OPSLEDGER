@@ -351,29 +351,26 @@ render.yaml         Render Blueprint
 - **No frontend build tooling.** The frontend is plain HTML, CSS and JavaScript with no bundler, linter, type checker or frontend unit tests. `node --check` validates syntax.
 - **Stretch goal not done.** 15 required eval cases pass; the optional 35-case stretch was skipped to protect quality.
 
-## Post-mortem
+## Post-Mortem
 
-Two real failures were caught by the eval runner, and each exact fix is below. To verify both guards, I removed the guard, ran the runner, and confirmed the failure shown here. Then I restored the guard and got 15/15 again. Full details are in [POSTMORTEM.md](POSTMORTEM.md).
+While running the 15-case eval suite, two real bugs showed up. I reproduced both by temporarily removing each fix, watching the evals fail, and then putting the fix back to get back to 15/15. (More detail is in [POSTMORTEM.md](POSTMORTEM.md).)
 
-### 1. Cancelled-shipment wording was treated as a cancellation (caught by eval G3-02)
+### 1. Cancelled-shipment messages were treated as customer cancellations (`G3-02`)
+- **What broke:** When testing `ORD-1902` ("The shipment was cancelled and it never arrived"), the agent refused to create a refund proposal (`14/15` overall).
+- **Why:** In `app/agent.py`, `extract_reason` checked for generic words first, so it saw the word "cancelled" and assumed the *customer* cancelled the order instead of the carrier.
+- **How I fixed it:** I added a check before the generic list: if `cancel` appears next to `shipment`, `carrier`, or `delivery`, it returns `not_delivered` instead. That routes `ORD-1902` to `Shipping and SLA §4`, giving a full refund (items + shipping).
+- **Result:** `G3-02` now passes (`recovered=True, attempts=1, refund_rows=1`), and the suite is back to 15/15.
 
-- **What failed:** the runner reported `[FAIL] G3-02 ORD-1902 timeout, recovery by idempotency key` with `AssertionError: proposal expected`. Overall 14/15, exit code 1. The message "Refund ORD-1902. The shipment was cancelled and it never arrived." matched the word "cancelled" as a customer cancellation, so the rules engine refused the refund instead of creating a proposal.
-- **Cause:** `extract_reason` in `app/agent.py` checked the generic reason words in order, and the `cancellation` pattern came first.
-- **Exact fix:** in `app/agent.py` `extract_reason`, check for `shipment`, `carrier` or `delivery` next to `cancel` before the generic pattern list, and return `not_delivered`. Then `ORD-1902` is handled by `Shipping and SLA §4` (cancelled shipment) and gets a full refund of items plus shipping.
-- **Result after the fix:** G3-02 passes with `recovered=True, attempts=1, refund_rows=1`; the full runner is 15/15.
+### 2. Unrelated questions got weak answers instead of "I don't know" (`G4-02`, `G4-03`)
+- **What broke:** Asking about flight bookings and automobiles made the agent pull weak policy matches (`Shipping and SLA §1` and `Regional Exceptions §1`) instead of abstaining. Group 4 dropped to 1/3 (`13/15` overall).
+- **Why:** The BM25 coverage threshold was too lenient, letting almost any keyword overlap pass as a valid answer.
+- **How I fixed it:** I raised `MIN_COVERAGE` to `0.7` (with `MIN_SCORE = 1.0`) in `app/agent.py`. Anything below that makes `answer_policy_question` reply "I don't know" and log an `unanswered` escalation.
+- **Result:** Group 4 is now 3/3, and the full eval run passes at 15/15.
 
-### 2. Unanswerable questions were answered instead of abstaining (caught by evals G4-02 and G4-03)
-
-- **What failed:** the runner reported `[FAIL] G4-02 Flight bookings are not in policy` and `[FAIL] G4-03 Automobiles are not in policy`, both with `AssertionError: expected abstention, got 'The policies say: ...'`. Group 4 scored 1/3 (33%), overall 13/15, exit code 1. Unrelated questions were answered from weak keyword matches.
-- **Cause:** the BM25 query coverage threshold was too low, so a question about flights matched `Shipping and SLA §1` and a question about automobiles matched `Regional Exceptions §1`.
-- **Exact fix:** set `MIN_COVERAGE = 0.7` in `app/agent.py` (with `MIN_SCORE = 1.0`). Below that threshold, `answer_policy_question` now replies "I don't know" and writes an `unanswered` escalation.
-- **Result after the fix:** G4-02 and G4-03 pass; group 4 is 3/3 and the full runner is 15/15.
-
-### Other real failures from the build (fixed, outside the evals)
-
-- **First live Vercel deploy returned 404 on every path.** `vercel.json` rewrote all paths to `/api/index`, which replaced Vercel's built-in FastAPI route. Fixed by removing the rewrites and `api/index.py`, setting `"framework": "fastapi"`, and including `static`, `policies` and `eval results` in the function.
-- **Tool results caused HTTP 400 on OpenAI-compatible providers.** Tool messages had no `tool_call_id`. Fixed in `app/agent.py` and covered by 10 tests against a local stand-in API in `tests/test_llm.py`.
-- **Electronics addendum window.** The addendum date parser did not pick up the date, so electronics orders used 30 days instead of 15. Fixed in `app/policy_loader.py` and covered by the unit tests in `tests/test_rules.py` (`test_electronics_addendum_replaces_window_for_platinum`).
+### Other issues fixed along the way
+- **Vercel 404s on first deploy:** My `vercel.json` rewrote all routes to `/api/index`, which clashed with Vercel's built-in FastAPI routing. Removing the rewrites and `api/index.py`, setting `"framework": "fastapi"`, and bundling `static`, `policies`, and eval results fixed it.
+- **HTTP 400 from OpenAI-compatible APIs:** Tool result messages were missing `tool_call_id`. Added it in `app/agent.py` and verified with 10 mock API tests in `tests/test_llm.py`.
+- **Electronics addendum date parsing:** The parser missed the addendum date, leaving electronics orders on the old 30-day window instead of 15 days. Fixed in `app/policy_loader.py` and covered in `tests/test_rules.py`.
 
 ## Related documents
 
