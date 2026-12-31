@@ -82,7 +82,7 @@ Not run because they do not exist or need the author's keys:
 - **Live LLM providers not called.** Default model names (`gemini-3.5-flash-lite`, `llama-3.3-70b-versatile`) were not checked in the provider consoles. Add keys in Vercel, redeploy, confirm model names and run `evals/run_evals.py --live-llm` once.
 - **Vercel storage is per instance.** SQLite uses `/tmp/opsledger.db` and can reset when a serverless instance recycles; visitors may see different demo data. Render (`render.yaml`) gives one shared SQLite file.
 - **Frontend tooling.** Plain HTML/CSS/JS with no bundler, typecheck, lint or frontend unit tests.
-- **Whole-order refunds only**, calendar-day approximation for SLA checks, BM25-based abstention tuned for this policy set, pattern-based injection detection, no login (demo identity), shared demo database.
+- **Whole-order refunds only**, working-day SLA checks that exclude weekends only (public holidays are not modelled), BM25-based abstention tuned for this policy set, pattern-based injection detection, no login (demo identity), shared demo database.
 - **Stretch goal (35 eval cases) not done.** 15 required cases exist and pass.
 
 ## 6. Deployment status and live URL
@@ -110,7 +110,7 @@ Not run because they do not exist or need the author's keys:
 | 11 | Orders & Refunds table refreshes after actions | PASS | Local browser check after confirm; `refreshState` after chat/confirm/reset |
 | 12 | Production build succeeds | PASS (not applicable) | No build step; `node --check` passes; single-page static assets served by FastAPI |
 | 13 | Deployment works | PASS | Vercel live URL; smoke script; verify latest push with smoke |
-| 14 | README and post-mortem contain real evidence | PASS | Real eval run, pytest count, screenshots, three real failures in `POSTMORTEM.md` |
+| 14 | README and post-mortem contain real evidence | PASS | Real eval run, pytest count, fresh screenshots, two eval-caught failures with failure text and fixes in README Post-mortem and `POSTMORTEM.md` |
 | 15 | No critical security or transaction issue remains | PASS | Secrets server-side, no keys in repo, approval-only writes, re-check in transaction, injection checks outside model |
 | — | Live LLM provider path | PARTIAL | Protocol tested against stand-in; live providers untested without keys |
 | — | Shared persistence on Vercel | PARTIAL | `/tmp` per instance; Render alternative provided |
@@ -119,7 +119,8 @@ Not run because they do not exist or need the author's keys:
 
 ## Late review changes (30 December 2026)
 
-- Frontend redesigned to a minimal monochrome system: `#FAFAFA` canvas, `#FFFFFF` cards with 1px hairlines, charcoal `#111827` text and primary buttons, muted sage/amber/rose micro-accents, light-gray sidebar with 1.5px stroke icons, Inter plus JetBrains Mono for IDs, money and citations, tabular figures, single-row presets, flat chat bubbles, hairline timeline, calm approval sheet. Only `app/static/index.html`, `app/static/style.css` and `app/static/app.js` changed; no backend, API, schema, Chaos Mode or eval change.
+- Frontend redesigned to the vibrant indigo/violet dashboard: deep indigo-navy sidebar gradient, glowing indigo-violet logo, colour-coded nav icons and active pill, `#F8FAFC` canvas, four tinted KPI cards with sparklines, multicolor gradient chart bars, coloured activity badges, amber-orange Chaos toggle, high-contrast Reset button and pastel citation chips. Only `app/static/index.html`, `app/static/style.css` and `app/static/app.js` changed; no backend logic, schema, evals, API endpoints or Chaos Mode mechanism changed.
+- 31 December 2026 final fixes: two real eval-caught failures recorded in README Post-mortem and `POSTMORTEM.md` (G3-02 cancelled-shipment wording; G4-02/G4-03 abstention threshold), late-delivery SLA changed to working days to match `policies/shipping_sla.md`, dead `BASE_WINDOW_DAYS_CLAIMS` and unused `days_since` removed, `OPSLEDGER_URL` added to `.env.example`, stale monochrome wording updated, and all nine screenshots regenerated from a real local run of the vibrant UI. Checks: 79 pytest passed, evals 15/15 (`evals/results/latest.json`, 2026-12-31T02:50:19Z), `node --check` OK.
 - `ORD-1902` copy on the Settings page and README now says: cancelled shipment, refund written, response times out, recovered by idempotency key. Verified in the local browser that the chat reply states the timeout, the key check, no retry and nothing else pending.
 - README and Settings state that the live app uses the built-in deterministic rules planner on purpose because no LLM key is set; keys are optional.
 - All nine screenshots in `docs/screenshots/` were captured again from a real local run with the new design.

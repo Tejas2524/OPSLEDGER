@@ -32,9 +32,3 @@ def now_iso() -> str:
 def today() -> date:
     """Current date."""
     return _clock().date()
-
-
-def days_since(iso_date: str) -> int:
-    """Whole days from an ISO date (YYYY-MM-DD) until today."""
-    d = date.fromisoformat(iso_date[:10])
-    return (today() - d).days

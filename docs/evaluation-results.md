@@ -3,7 +3,7 @@
 Results below come from the saved run in `evals/results/latest.json`.
 
 - **Command:** `.venv/Scripts/python evals/run_evals.py`
-- **Run time (UTC):** 2026-12-30T10:33:43Z
+- **Run time (UTC):** 2026-12-31T02:50:19Z
 - **Planner:** deterministic (no provider keys; rules planner used)
 - **Overall:** 15/15 passed (100%)
 - **Exit code:** 0

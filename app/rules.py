@@ -7,7 +7,7 @@ Precedence order (same as policies/precedence.md):
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 
 from app import clock
 from app.policy_loader import cite, dedupe_citations, effective_date
@@ -61,7 +61,6 @@ RANK = {
 
 TIER_WINDOWS = {"Gold": 45, "Platinum": 60}
 BASE_WINDOW_DAYS = 30
-BASE_WINDOW_DAYS_CLAIMS = 30
 EU_WINDOW_DAYS = 14
 ELECTRONICS_WINDOW_DAYS = 15
 RESTOCKING_FEE_PCT = 10
@@ -121,6 +120,19 @@ def _delivered_days(order: sqlite3.Row, as_of: date) -> int | None:
 
 def _round_pct(amount: int, pct: int) -> int:
     return (amount * pct + 50) // 100
+
+
+def _working_days_between(start: date, end: date) -> int:
+    """Count working days (Monday to Friday) after start up to end."""
+    if end <= start:
+        return 0
+    total = 0
+    current = start
+    while current < end:
+        current += timedelta(days=1)
+        if current.weekday() < 5:
+            total += 1
+    return total
 
 
 def evaluate_eligibility(
@@ -251,7 +263,9 @@ def evaluate_eligibility(
                 citations=[cite("shipping_sla", "2")],
             )
         if shipment and shipment["shipped_at"]:
-            shipped_days = (as_of - date.fromisoformat(shipment["shipped_at"][:10])).days
+            shipped_days = _working_days_between(
+                date.fromisoformat(shipment["shipped_at"][:10]), as_of
+            )
             overdue_after = int(shipment["sla_days"]) + SLA_GRACE_DAYS
             if shipped_days > overdue_after:
                 return _result(
@@ -266,7 +280,7 @@ def evaluate_eligibility(
                         "fee_paise": 0,
                         "fee_pct": 0,
                     },
-                    explanation=[f"The shipment is {shipped_days} days past dispatch, over the SLA plus {SLA_GRACE_DAYS} days. Full refund including shipping."],
+                    explanation=[f"The shipment is {shipped_days} working days past dispatch, over the SLA of {int(shipment['sla_days'])} working days plus {SLA_GRACE_DAYS} working days. Full refund including shipping."],
                     citations=[cite("shipping_sla", "3"), cite("refund", "6")],
                 )
             return _result(

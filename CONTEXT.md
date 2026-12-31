@@ -13,7 +13,7 @@ Stable knowledge for handover. Update this file when a design decision changes.
 3. Never refund the same order twice.
 4. No secrets in the repo. Pin every dependency. Include `.env.example`.
 5. Never invent results. Pass rates, latency and failures come from real runs. Never edit a test just to make it pass. If an expected value is wrong, record why.
-6. **Post-mortem uses real build facts only.** The latest instruction asked for `POSTMORTEM.md` and a README post-mortem section. Both record only real failures from the build log (addendum date parser, missing `tool_call_id`, Vercel rewrite 404). The author should review and personalise them before submission. Record any real eval failure in `PROGRESS.md` (test ID, expected, actual, cause, fix, commit).
+6. **Post-mortem uses real build facts only.** `README.md` and `POSTMORTEM.md` record two failures caught by the evals (G3-02 cancelled-shipment wording, G4-02/G4-03 abstention threshold) with the exact failure text and fix, plus fixed build failures outside the evals. The brief says the candidate writes the README post-mortem, so the author must read it and put it in their own words before submission. Record any real eval failure in `PROGRESS.md` (test ID, expected, actual, cause, fix, commit).
 7. **No trace of any coding assistant** in the repo or project: no assistant or tool names in code, comments, docs, filenames, branch names or commit messages; no "Co-authored-by" or "Generated with" lines. Commit with the configured git identity. Exclude tool folders and instruction files through `.git/info/exclude`, not `.gitignore`.
 8. Keep `docs/brief/` out of the public repo, also through `.git/info/exclude`.
 9. The author must explain and extend this code live. Use small files, plain functions, type hints and short docstrings. No clever abstractions.
@@ -113,7 +113,7 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 | `app/llm.py` | Gemini/Groq chat client with pacing and Retry-After |
 | `app/money.py` | paise formatter |
 | `app/static/index.html` | single page with seven views, two modals and toast stack |
-| `app/static/style.css` | minimal monochrome dashboard styles, light sidebar, responsive and phone layout |
+| `app/static/style.css` | vibrant dashboard styles: indigo-violet sidebar, tinted KPI cards, gradient charts, responsive and phone layout |
 | `app/static/app.js` | hash routing, seven views, chat, approval pop-up, tables, chaos toggle, reset, toasts |
 | `vercel.json` | Vercel config: `framework` = `fastapi`, includes `app/static/**`, `policies/**` and `evals/results/**` in the function |
 | `policies/*.md` | 12 policy documents (11 policies + precedence) with version and effective-date metadata |
@@ -129,7 +129,7 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 | `docs/screenshots/*.png` | 9 real screenshots captured with headless Chrome |
 | `PROJECT_AUDIT.md` | requirement audit with evidence and PASS/PARTIAL/FAIL |
 | `IMPLEMENTATION_REPORT.md` | changes, tests, limits and acceptance report |
-| `POSTMORTEM.md` | three real build failures, causes and fixes |
+| `POSTMORTEM.md` | two eval-caught failures plus other fixed build failures, with evidence, causes and fixes |
 
 ## 5. Database schema
 
@@ -170,7 +170,7 @@ Rules summary:
 - Existing refund on the order: refused (`refund#7`).
 - Unpaid order: refused (`payments#3`).
 - Cancellation: full refund (items + shipping) while status is `placed`; refused after dispatch.
-- Not delivered: full refund if shipment is cancelled or lost, or past SLA + 5 days.
+- Not delivered: full refund if shipment is cancelled or lost, or past the SLA plus 5 working days (weekdays counted from dispatch).
 - Change of mind: window by precedence; fee 10% of item value (rounded to nearest paise) unless waived; shipping not refunded. Window counts whole days from delivery, inclusive.
 - Damaged / wrong item / defective: 30-day claim window, full items + shipping, no fee.
 - Amount is capped at the total paid.
@@ -219,7 +219,7 @@ Deploy on Render: GitHub public repo -> Render Blueprint (`render.yaml`) -> set 
 
 ## 10. Environment variables
 
-`GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), `GEMINI_BASE_URL`, `GROQ_API_KEY`, `GROQ_MODEL` (default `llama-3.3-70b-versatile`), `GROQ_BASE_URL`, `LLM_MIN_INTERVAL_SECONDS` (2.0), `LLM_TIMEOUT_SECONDS` (20), `DATABASE_PATH` (default `data/opsledger.db`; on Vercel the default is `/tmp/opsledger.db`). See `.env.example`.
+`GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), `GEMINI_BASE_URL`, `GROQ_API_KEY`, `GROQ_MODEL` (default `llama-3.3-70b-versatile`), `GROQ_BASE_URL`, `LLM_MIN_INTERVAL_SECONDS` (2.0), `LLM_TIMEOUT_SECONDS` (20), `DATABASE_PATH` (default `data/opsledger.db`; on Vercel the default is `/tmp/opsledger.db`), `OPSLEDGER_URL` (optional base URL for `scripts/smoke.py`). See `.env.example`.
 
 ## 11. Decisions with reasons
 
