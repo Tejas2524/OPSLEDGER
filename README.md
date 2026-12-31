@@ -353,25 +353,18 @@ render.yaml         Render Blueprint
 
 ## Post-Mortem
 
-While running the 15-case eval suite, two real bugs showed up. I reproduced both by temporarily removing each fix, watching the evals fail, and then putting the fix back to get back to 15/15. (More detail is in [POSTMORTEM.md](POSTMORTEM.md).)
+I caught two real bugs while running the 15-case eval suite. For both, I temporarily pulled the fix out to confirm the eval actually fails, then put it back and re-ran everything to get 15/15. (Full notes are in [POSTMORTEM.md](POSTMORTEM.md).)
 
-### 1. Cancelled-shipment messages were treated as customer cancellations (`G3-02`)
-- **What broke:** When testing `ORD-1902` ("The shipment was cancelled and it never arrived"), the agent refused to create a refund proposal (`14/15` overall).
-- **Why:** In `app/agent.py`, `extract_reason` checked for generic words first, so it saw the word "cancelled" and assumed the *customer* cancelled the order instead of the carrier.
-- **How I fixed it:** I added a check before the generic list: if `cancel` appears next to `shipment`, `carrier`, or `delivery`, it returns `not_delivered` instead. That routes `ORD-1902` to `Shipping and SLA §4`, giving a full refund (items + shipping).
-- **Result:** `G3-02` now passes (`recovered=True, attempts=1, refund_rows=1`), and the suite is back to 15/15.
+**1. Cancelled shipments were mistaken for customer cancellations (G3-02)**
+When I tested `ORD-1902` with *"The shipment was cancelled and it never arrived,"* the agent refused to open a refund proposal and the suite dropped to 14/15. The problem was in `extract_reason` (`app/agent.py`): it checked generic keywords in order, saw the word "cancelled," and treated it like the customer cancelled the order instead of the carrier. I moved a specific check ahead of the generic list—if `cancel` shows up near `shipment`, `carrier`, or `delivery`, it now returns `not_delivered`. That sends `ORD-1902` through `Shipping and SLA §4` for a full refund (items + shipping). Now G3-02 passes with `recovered=True, attempts=1, refund_rows=1`.
 
-### 2. Unrelated questions got weak answers instead of "I don't know" (`G4-02`, `G4-03`)
-- **What broke:** Asking about flight bookings and automobiles made the agent pull weak policy matches (`Shipping and SLA §1` and `Regional Exceptions §1`) instead of abstaining. Group 4 dropped to 1/3 (`13/15` overall).
-- **Why:** The BM25 coverage threshold was too lenient, letting almost any keyword overlap pass as a valid answer.
-- **How I fixed it:** I raised `MIN_COVERAGE` to `0.7` (with `MIN_SCORE = 1.0`) in `app/agent.py`. Anything below that makes `answer_policy_question` reply "I don't know" and log an `unanswered` escalation.
-- **Result:** Group 4 is now 3/3, and the full eval run passes at 15/15.
+**2. Unrelated questions got guessed instead of abstaining (G4-02, G4-03)**
+Asking about flight bookings and automobiles caused the agent to answer using weak keyword overlaps (`Shipping and SLA §1` and `Regional Exceptions §1`) instead of admitting it didn't know, dropping Group 4 to 1/3 (13/15 overall). My BM25 coverage threshold was way too forgiving. I bumped `MIN_COVERAGE` to `0.7` (with `MIN_SCORE = 1.0`) in `app/agent.py`. Now anything below that threshold triggers an "I don't know" reply in `answer_policy_question` and logs an `unanswered` escalation. Group 4 is back to 3/3.
 
-### Other issues fixed along the way
-- **Vercel 404s on first deploy:** My `vercel.json` rewrote all routes to `/api/index`, which clashed with Vercel's built-in FastAPI routing. Removing the rewrites and `api/index.py`, setting `"framework": "fastapi"`, and bundling `static`, `policies`, and eval results fixed it.
-- **HTTP 400 from OpenAI-compatible APIs:** Tool result messages were missing `tool_call_id`. Added it in `app/agent.py` and verified with 10 mock API tests in `tests/test_llm.py`.
-- **Electronics addendum date parsing:** The parser missed the addendum date, leaving electronics orders on the old 30-day window instead of 15 days. Fixed in `app/policy_loader.py` and covered in `tests/test_rules.py`.
-
+**A few other bugs I ran into outside the evals**
+- First Vercel deploy threw 404s everywhere because my `vercel.json` rewrote all routes to `/api/index`, conflicting with Vercel's built-in FastAPI setup. Deleting the rewrites and `api/index.py`, setting `"framework": "fastapi"`, and bundling `static`, `policies`, and eval results cleared it up.
+- OpenAI-compatible APIs returned HTTP 400 on tool results because the messages were missing `tool_call_id`. Added it in `app/agent.py` and checked it with 10 mock API tests in `tests/test_llm.py`.
+- The electronics addendum date parser in `app/policy_loader.py` missed the date, leaving electronics orders on the old 30-day window instead of 15 days. Fixed that and added coverage in `tests/test_rules.py`.
 ## Related documents
 
 - [PROJECT_AUDIT.md](PROJECT_AUDIT.md) — requirement audit, evidence and PASS/PARTIAL/FAIL status
