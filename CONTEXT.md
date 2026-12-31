@@ -113,7 +113,7 @@ LLM (`app/llm.py`) is optional: Gemini first, Groq fallback, OpenAI-compatible H
 | `app/llm.py` | Gemini/Groq chat client with pacing and Retry-After |
 | `app/money.py` | paise formatter |
 | `app/static/index.html` | single page with seven views, two modals and toast stack |
-| `app/static/style.css` | vibrant dashboard styles: indigo-violet sidebar, tinted KPI cards, gradient charts, responsive and phone layout |
+| `app/static/style.css` | glossy olive-lime dashboard styles: forest-olive sidebar with glowing accents, pastel-glazed KPI cards, gradient progress bars, responsive and phone layout |
 | `app/static/app.js` | hash routing, seven views, chat, approval pop-up, tables, chaos toggle, reset, toasts |
 | `vercel.json` | Vercel config: `framework` = `fastapi`, includes `app/static/**`, `policies/**` and `evals/results/**` in the function |
 | `policies/*.md` | 12 policy documents (11 policies + precedence) with version and effective-date metadata |

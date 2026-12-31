@@ -134,7 +134,7 @@ request, retrieved documents, tool calls with inputs and short outputs, retry/id
 
 - No build step. One HTML page with seven view sections, one CSS file and one JavaScript file.
 - Hash routing (`#overview`, `#inbox`, `#orders`, `#policies`, `#evals`, `#traces`, `#settings`).
-- Dark navy sidebar, light canvas, white cards, indigo/blue accents, green/amber/red state badges, responsive layout down to 390 px.
+- Deep forest-olive sidebar with lime active pill, warm alabaster canvas, white cards, pastel-glazed KPI cards, glossy gradient progress bars, green/amber/red state badges, responsive layout down to 390 px.
 - Loading skeletons, retry buttons on failed fetches, empty states, toasts, keyboard-focusable controls, Escape handling for modals, disabled confirm button on first click.
 - All dashboard numbers, charts, tables, policy data and evaluation numbers come from API responses backed by SQLite or `evals/results/latest.json`.
 
